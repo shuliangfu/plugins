@@ -1244,8 +1244,9 @@ describe("RBAC 插件", () => {
     expect(paths).toContain("/rbac/assign");
     expect(paths).toContain("/rbac/routes");
     expect(paths).toContain("/rbac/menus");
-    for (const slug of ["roles", "permissions", "assign", "routes"]) {
+    for (const slug of ["roles", "permissions", "assign", "routes", "menus"]) {
       const page = routes.find((route) => route.path === `/rbac/${slug}`);
+      expect(page?.method ?? "GET").toBe("GET");
       expect(page?.meta?.type).toBe("page");
       expect(page?.meta?.component).toBe(`rbac/${slug}`);
       expect(String(page?.meta?.fullPath ?? "")).toContain(
@@ -1284,9 +1285,18 @@ describe("RBAC 插件", () => {
     const routes = await plugin.onRoute?.([], new ServiceContainer()) ?? [];
     const paths = routes.map((route) => route.path);
     expect(paths).toContain("/admin/roles");
+    expect(paths).toContain("/admin/permissions");
+    expect(paths).toContain("/admin/assign");
+    expect(paths).toContain("/admin/routes");
     expect(paths).toContain("/admin/menus");
     expect(paths).not.toContain("/rbac/roles");
     expect(paths).not.toContain("/rbac/menus");
+    const menus = routes.find((route) => route.path === "/admin/menus");
+    expect(menus?.meta?.type).toBe("page");
+    expect(menus?.meta?.component).toBe("admin/menus");
+    expect(String(menus?.meta?.fullPath ?? "")).toContain(
+      "/routes/menus/index.tsx",
+    );
   });
 
   it("menus.pagePath 优先于默认的 {basePath}/menus", async () => {
@@ -1299,6 +1309,39 @@ describe("RBAC 插件", () => {
     const paths = routes.map((route) => route.path);
     expect(paths).toContain("/developer/menus");
     expect(paths).not.toContain("/rbac/menus");
+    expect(paths).toContain("/rbac/roles");
+    expect(paths).toContain("/rbac/permissions");
+    expect(paths).toContain("/rbac/assign");
+    expect(paths).toContain("/rbac/routes");
+    const menus = routes.find((route) => route.path === "/developer/menus");
+    expect(menus?.meta?.type).toBe("page");
+    expect(menus?.meta?.component).toBe("developer/menus");
+    expect(String(menus?.meta?.fullPath ?? "")).toContain(
+      "/routes/menus/index.tsx",
+    );
+  });
+
+  it("onRoute 可用 apiBasePath 替换默认 /api/rbac/* 占位路由", async () => {
+    const plugin = rbacPlugin({
+      store,
+      getUser: () => admin,
+      apiBasePath: "/api/acl",
+    });
+    const routes = await plugin.onRoute?.([], new ServiceContainer()) ?? [];
+    const paths = routes.map((route) => route.path);
+    expect(paths).toContain("/api/acl/*");
+    expect(paths).not.toContain("/api/rbac/*");
+    expect(paths).toContain("/rbac/roles");
+    expect(paths).toContain("/rbac/menus");
+  });
+
+  it("rbacPlugin 不注册 console 命令（无 console.routesDir / command）", () => {
+    const plugin = rbacPlugin({
+      store,
+      getUser: () => admin,
+    });
+    expect("console" in plugin).toBe(false);
+    expect((plugin as { console?: unknown }).console).toBeUndefined();
   });
 
   it("hooks.getUser 可用于替换顶层 getUser", async () => {
