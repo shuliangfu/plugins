@@ -258,6 +258,6 @@ export default function RoutesPage(
 
 export async function load(
   ctx: { container: ServiceContainer },
-): Promise<RoutesPageData> {
+) {
   return await listRouteTransfer(getRbacService(ctx.container));
 }

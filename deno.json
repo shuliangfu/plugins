@@ -1,6 +1,6 @@
 {
   "name": "@dreamer/plugins",
-  "version": "1.2.11",
+  "version": "1.2.12",
   "description": "dweb 框架的官方插件集合",
   "exports": {
     ".": "./src/mod.ts",
@@ -22,12 +22,7 @@
     "./queue": "./src/queue/mod.ts",
     "./services": "./src/services/mod.ts",
     "./rbac": "./src/rbac/mod.ts",
-    "./rbac/access": "./src/rbac/service/access.ts",
-    "./src/rbac/routes/roles/index.tsx": "./src/rbac/routes/roles/index.tsx",
-    "./src/rbac/routes/permissions/index.tsx": "./src/rbac/routes/permissions/index.tsx",
-    "./src/rbac/routes/assign/index.tsx": "./src/rbac/routes/assign/index.tsx",
-    "./src/rbac/routes/routes/index.tsx": "./src/rbac/routes/routes/index.tsx",
-    "./src/rbac/routes/menus/index.tsx": "./src/rbac/routes/menus/index.tsx"
+    "./rbac/access": "./src/rbac/service/access.ts"
   },
   "publish": {
     "exclude": [

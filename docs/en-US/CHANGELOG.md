@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.12] - 2026-12-04
+
+### Removed
+
+- The five RBAC admin page path exports added in 1.2.11
+  (`./src/rbac/routes/roles/index.tsx`,
+  `./src/rbac/routes/permissions/index.tsx`,
+  `./src/rbac/routes/assign/index.tsx`, `./src/rbac/routes/routes/index.tsx`,
+  and `./src/rbac/routes/menus/index.tsx`). Exporting those modules pulled the
+  server graph into the client bundle. The public export surface matches 1.2.10
+  again.
+
 ## [1.2.11] - 2026-12-04
 
 ### Added

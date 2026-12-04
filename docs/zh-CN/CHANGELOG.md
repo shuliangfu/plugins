@@ -9,6 +9,17 @@
 
 ## [Unreleased]
 
+## [1.2.12] - 2026-12-04
+
+### 移除
+
+- 撤销 1.2.11 为五个 RBAC 管理页加上的 package exports
+  （`./src/rbac/routes/roles/index.tsx`、
+  `./src/rbac/routes/permissions/index.tsx`、
+  `./src/rbac/routes/assign/index.tsx`、 `./src/rbac/routes/routes/index.tsx`、
+  `./src/rbac/routes/menus/index.tsx`）。这些路径一经导出，就会把服务端依赖图
+  打进客户端包。公开导出面重新与 1.2.10 一致。
+
 ## [1.2.11] - 2026-12-04
 
 ### 新增

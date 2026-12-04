@@ -1,6 +1,6 @@
 {
   "name": "@dreamer/plugins",
-  "version": "1.2.11",
+  "version": "1.2.12",
   "description": "Official plugin collection for dweb (tailwindcss, static, auth, etc.).",
   "type": "module",
   "exports": {
@@ -22,12 +22,7 @@
     "./scheduled": "./src/scheduled/mod.ts",
     "./queue": "./src/queue/mod.ts",
     "./rbac": "./src/rbac/mod.ts",
-    "./rbac/access": "./src/rbac/service/access.ts",
-    "./src/rbac/routes/roles/index.tsx": "./src/rbac/routes/roles/index.tsx",
-    "./src/rbac/routes/permissions/index.tsx": "./src/rbac/routes/permissions/index.tsx",
-    "./src/rbac/routes/assign/index.tsx": "./src/rbac/routes/assign/index.tsx",
-    "./src/rbac/routes/routes/index.tsx": "./src/rbac/routes/routes/index.tsx",
-    "./src/rbac/routes/menus/index.tsx": "./src/rbac/routes/menus/index.tsx"
+    "./rbac/access": "./src/rbac/service/access.ts"
   },
   "scripts": {
     "test": "deno test -A --minimum-dependency-age=0 --no-check tests/",

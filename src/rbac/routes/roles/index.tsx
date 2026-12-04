@@ -166,7 +166,7 @@ export default function RolesPage(
 
 export async function load(
   ctx: ListQuerySource & { container: ServiceContainer },
-): Promise<RbacListPageData> {
+) {
   return paginateItems(
     await listRoleRows(getRbacService(ctx.container)),
     listQueryFrom(ctx),
