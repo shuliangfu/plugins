@@ -272,7 +272,7 @@ export default function MenusPage(
 
 export async function load(
   ctx: ListQuerySource & { container: ServiceContainer },
-) {
+): Promise<MenusPageData> {
   const service = getRbacService(ctx.container);
   const raw = ctx.url;
   const params = (() => {

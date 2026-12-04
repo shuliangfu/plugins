@@ -133,7 +133,7 @@ export default function AssignPage(
 
 export async function load(
   ctx: ListQuerySource & { container: ServiceContainer },
-) {
+): Promise<RbacListPageData> {
   const rows = await listAssignmentRows(getRbacService(ctx.container));
   return paginateItems(
     rows,

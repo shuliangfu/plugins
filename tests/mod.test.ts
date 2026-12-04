@@ -4,6 +4,9 @@
  * 测试所有插件的导出是否正确
  */
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "@dreamer/test";
 import {
   analyticsPlugin,
@@ -318,5 +321,30 @@ describe("子模块导出", () => {
     expect(mod.themePlugin).toBeDefined();
     expect(mod.createTheme).toBeDefined();
     expect(mod.THEME_CHANGE_EVENT).toBeDefined();
+  });
+});
+
+const PKG_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const RBAC_PAGE_EXPORTS = [
+  "./src/rbac/routes/roles/index.tsx",
+  "./src/rbac/routes/permissions/index.tsx",
+  "./src/rbac/routes/assign/index.tsx",
+  "./src/rbac/routes/routes/index.tsx",
+  "./src/rbac/routes/menus/index.tsx",
+] as const;
+
+describe("RBAC 管理页 package exports", () => {
+  it("deno.json 与 package.json 应同步导出相同的管理页模块", () => {
+    const denoExports = JSON.parse(
+      readFileSync(join(PKG_ROOT, "deno.json"), "utf8"),
+    ).exports as Record<string, string>;
+    const packageExports = JSON.parse(
+      readFileSync(join(PKG_ROOT, "package.json"), "utf8"),
+    ).exports as Record<string, string>;
+
+    for (const key of RBAC_PAGE_EXPORTS) {
+      expect(denoExports[key]).toBe(key);
+      expect(packageExports[key]).toBe(key);
+    }
   });
 });

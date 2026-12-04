@@ -9,6 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.11] - 2026-12-04
+
+### Added
+
+- Formal package exports for the RBAC admin page modules, in both `deno.json`
+  and `package.json`, so hosts can import them as package subpaths (for example
+  `@dreamer/plugins/src/rbac/routes/roles/index.tsx`) instead of pinning
+  `https://jsr.io/...` URLs. The new export keys are:
+  `./src/rbac/routes/roles/index.tsx`,
+  `./src/rbac/routes/permissions/index.tsx`,
+  `./src/rbac/routes/assign/index.tsx`,
+  `./src/rbac/routes/routes/index.tsx`, and
+  `./src/rbac/routes/menus/index.tsx`.
+
+### Changed
+
+- The five RBAC admin page `load` functions now declare explicit return types
+  so they satisfy JSR `no-slow-types` as public exports.
+
 ## [1.2.8] - 2026-11-23
 
 ### Security

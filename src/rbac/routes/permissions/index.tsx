@@ -156,7 +156,7 @@ export default function PermissionsPage(
 
 export async function load(
   ctx: ListQuerySource & { container: ServiceContainer },
-) {
+): Promise<RbacListPageData> {
   return paginateItems(
     await listPermissionRows(getRbacService(ctx.container)),
     listQueryFrom(ctx),

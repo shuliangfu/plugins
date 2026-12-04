@@ -9,6 +9,25 @@
 
 ## [Unreleased]
 
+## [1.2.11] - 2026-12-04
+
+### 新增
+
+- 在 `deno.json` 和 `package.json` 中为 RBAC 管理页补上正式 package
+  exports，宿主可以用包名加子路径导入（例如
+  `@dreamer/plugins/src/rbac/routes/roles/index.tsx`），不必再写死
+  `https://jsr.io/...` 地址。新增的导出键为：
+  `./src/rbac/routes/roles/index.tsx`、
+  `./src/rbac/routes/permissions/index.tsx`、
+  `./src/rbac/routes/assign/index.tsx`、
+  `./src/rbac/routes/routes/index.tsx`、
+  `./src/rbac/routes/menus/index.tsx`。
+
+### 变更
+
+- 五个 RBAC 管理页的 `load` 函数补上显式返回类型，作为公开导出时满足 JSR
+  `no-slow-types` 要求。
+
 ## [1.2.8] - 2026-11-23
 
 ### 安全
