@@ -10,6 +10,10 @@ on:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # Run tests in Chinese: plugin messages follow LANGUAGE > LC_ALL > LANG
+  LANGUAGE: zh_CN.UTF-8
+  LC_ALL: zh_CN.UTF-8
+  LANG: zh_CN.UTF-8
 
 jobs:
   # ───────────────── Deno ─────────────────
