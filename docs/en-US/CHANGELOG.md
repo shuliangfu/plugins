@@ -9,6 +9,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-14
+
+### Added
+
+- Plugin locale now prefers the container `config.language`: `zh-CN` or `en-US`
+  is used as-is, any other value falls back to `en-US`. When it is not set, the
+  system language is read from `LANGUAGE` > `LC_ALL` > `LANG`, and `en-US` is
+  used if that is unset too. Added `resolvePluginsLocale`,
+  `applyPluginsLocaleFromContainer`, and `getPluginsLocale`.
+- The rbac admin pages (roles, permissions, assign, routes, menus) now ship
+  zh-CN / en-US text, with a new browser-safe `page-i18n` helper. The page
+  locale is resolved on the server from the container `config.language` and
+  passed to the browser through `load` data; when the page data has no locale,
+  the previous Chinese text is kept.
+
+### Changed
+
+- The i18n plugin `defaultLocale` no longer defaults to a fixed `zh-CN`. When it
+  is not passed, it is read in the order above from the container
+  `config.language`, then the system language, and finally `en-US`.
+- User-facing plugin logs, error messages, and API text now have zh-CN / en-US
+  versions and follow the plugin locale.
+- Plugin runtime logs now go through `@dreamer/logger` (the container logger
+  when present, otherwise the default logger) instead of calling `console`
+  directly.
+- Removed the `caps` prop from rbac, which had been removed from
+  `@dreamer/ui-view`.
+- CI sets `LANGUAGE`, `LC_ALL`, and `LANG` to `zh_CN.UTF-8` so tests run in
+  Chinese.
+- Bumped dependencies: `@dreamer/runtime-adapter` ^1.2.3 → ^1.2.4,
+  `@dreamer/view` ^3.1.3 → ^3.1.5, `@dreamer/ui-view` ^1.4.2 → ^1.4.5, `postcss`
+  ^8.5.33 → ^8.5.35, `@unocss/core`, `@unocss/preset-wind3`, and
+  `@unocss/preset-icons` ^66.13.0 → ^66.14.0, `tsx` ^4.23.15 → ^4.23.16.
+
 ## [1.2.12] - 2026-12-04
 
 ### Removed

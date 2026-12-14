@@ -792,11 +792,13 @@ console.log(lastResult.filename); // "tailwind.a51ff10f.css"
 
 ## 📜 变更日志
 
-### [1.1.5] - 2026-04-27
+### [1.3.0] - 2026-12-14
 
-- **变更** — **i18n** / **scheduled** / **queue**
-  插件：启动类诊断输出（初始化语言、 Cron 注册数、queue manager 启动）改为
-  **`debug`**，不再默认在 **info** 刷屏。
+- **新增** — 插件语言优先读取容器 `config.language`，未配置时读系统语言，再回退
+  `en-US`；rbac 管理页补齐 zh-CN / en-US 文案。
+- **变更** — 插件日志、错误提示和接口文案补齐 zh-CN / en-US；运行时日志改用
+  logger 输出，不再直接调用 `console`；rbac 去掉已删除的 `caps` 属性；CI
+  测试环境设为 zh_CN。
 
 完整版本历史详见 [CHANGELOG.md](./CHANGELOG.md)。
 

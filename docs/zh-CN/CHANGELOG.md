@@ -9,6 +9,34 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-14
+
+### 新增
+
+- 插件语言改为优先读取容器 `config.language`：取值为 `zh-CN` 或 `en-US`
+  时直接使用，其他取值回退 `en-US`；未配置时再按系统语言判断（依次读取
+  `LANGUAGE`、`LC_ALL`、`LANG`），仍无法判断时使用 `en-US`。新增
+  `resolvePluginsLocale`、`applyPluginsLocaleFromContainer` 和
+  `getPluginsLocale`。
+- rbac 管理页（角色、权限、分配、路由、菜单）补齐 zh-CN / en-US 文案，新增
+  浏览器端可用的 `page-i18n` 辅助模块。页面语言由服务端从容器 `config.language`
+  解析后随 `load` 数据传给浏览器；页面数据中没有语言时沿用原来的中文。
+
+### 变更
+
+- i18n 插件的 `defaultLocale` 不再固定默认为 `zh-CN`；未传入时按上述顺序从容器
+  `config.language`、系统语言读取，最后回退 `en-US`。
+- 各插件面向用户的日志、错误提示和接口文案补齐 zh-CN / en-US，随插件语言输出。
+- 插件运行时日志改为通过 `@dreamer/logger` 输出（容器中有 logger 时使用容器的
+  logger，否则使用默认 logger），不再直接调用 `console`。
+- rbac 去掉已从 `@dreamer/ui-view` 删除的 `caps` 属性。
+- CI 测试环境将 `LANGUAGE`、`LC_ALL`、`LANG` 设为
+  `zh_CN.UTF-8`，测试按中文运行。
+- 升级依赖：`@dreamer/runtime-adapter` ^1.2.3 → ^1.2.4，`@dreamer/view` ^3.1.3 →
+  ^3.1.5，`@dreamer/ui-view` ^1.4.2 → ^1.4.5，`postcss` ^8.5.33 →
+  ^8.5.35，`@unocss/core`、`@unocss/preset-wind3`、`@unocss/preset-icons`
+  ^66.13.0 → ^66.14.0，`tsx` ^4.23.15 → ^4.23.16。
+
 ## [1.2.12] - 2026-12-04
 
 ### 移除

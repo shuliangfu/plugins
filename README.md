@@ -811,11 +811,13 @@ See [TEST_REPORT.md](./docs/en-US/TEST_REPORT.md) for details.
 
 ## 📜 Changelog
 
-### [1.1.5] - 2026-04-27
+### [1.3.0] - 2026-12-14
 
-- **Changed** — **i18n** / **scheduled** / **queue** plugins: startup diagnostic
-  lines (init locales, “registered N cron job(s)”, “queue manager started”) now
-  at **`debug`** instead of **`info`**.
+- **Added** — Plugin locale now prefers the container `config.language`, then
+  the system language, then `en-US`; rbac admin pages ship zh-CN / en-US text.
+- **Changed** — Plugin logs, errors and API text are localized in zh-CN and
+  en-US. Runtime logs go through the logger instead of `console`. rbac drops the
+  removed `caps` prop. CI tests run with the zh_CN locale.
 
 See [CHANGELOG.md](./docs/en-US/CHANGELOG.md) for full version history.
 
