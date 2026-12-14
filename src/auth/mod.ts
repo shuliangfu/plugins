@@ -41,7 +41,7 @@ import {
 } from "@dreamer/auth";
 import type { Plugin, RequestContext } from "@dreamer/plugin";
 import type { ServiceContainer } from "@dreamer/service";
-import { $tr } from "../i18n.ts";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 // 从 @dreamer/auth 重新导出类型和工具函数
 export type {
@@ -192,9 +192,9 @@ export function authPlugin(options: AuthPluginOptions = {}): Plugin {
     protectedPaths = [],
     publicPaths = [],
     unauthorizedStatus = 401,
-    unauthorizedMessage = "未授权访问",
+    unauthorizedMessage,
     forbiddenStatus = 403,
-    forbiddenMessage = "禁止访问",
+    forbiddenMessage,
     roles = {},
     debug = false,
   } = options;
@@ -247,6 +247,7 @@ export function authPlugin(options: AuthPluginOptions = {}): Plugin {
      * 注册认证服务到容器
      */
     onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       // 注册认证配置服务
       container.registerSingleton("authConfig", () => ({
         type,
@@ -339,7 +340,7 @@ export function authPlugin(options: AuthPluginOptions = {}): Plugin {
           ? container.get<{ info: (msg: string) => void }>("logger")
           : null;
         if (logger) {
-          logger.info(`认证插件已初始化: type=${type}`);
+          logger.info($tr("plugins.auth.initialized", { type }));
         }
       }
     },
@@ -422,9 +423,8 @@ export function authPlugin(options: AuthPluginOptions = {}): Plugin {
 
       // 如果未认证，返回 401（默认文案走 i18n）
       if (!user) {
-        const unauthorizedText = unauthorizedMessage === "未授权访问"
-          ? $tr("plugins.auth.unauthorized")
-          : unauthorizedMessage;
+        const unauthorizedText = unauthorizedMessage ??
+          $tr("plugins.auth.unauthorized");
         const body = typeof unauthorizedText === "string"
           ? JSON.stringify({ error: unauthorizedText })
           : JSON.stringify(unauthorizedText);
@@ -448,7 +448,7 @@ export function authPlugin(options: AuthPluginOptions = {}): Plugin {
             ? container.get<{ info: (msg: string) => void }>("logger")
             : null;
           if (logger) {
-            logger.info(`认证失败: ${path} | type=${type}`);
+            logger.info($tr("plugins.auth.failed", { path, type }));
           }
         }
 
@@ -460,9 +460,8 @@ export function authPlugin(options: AuthPluginOptions = {}): Plugin {
       if (requiredRoles.length > 0) {
         // 使用 @dreamer/auth 的 hasAnyRole
         if (!hasAnyRole(user, requiredRoles)) {
-          const forbiddenText = forbiddenMessage === "禁止访问"
-            ? $tr("plugins.auth.forbidden")
-            : forbiddenMessage;
+          const forbiddenText = forbiddenMessage ??
+            $tr("plugins.auth.forbidden");
           const body = typeof forbiddenText === "string"
             ? JSON.stringify({ error: forbiddenText })
             : JSON.stringify(forbiddenText);
@@ -478,9 +477,11 @@ export function authPlugin(options: AuthPluginOptions = {}): Plugin {
               : null;
             if (logger) {
               logger.info(
-                `权限不足: ${path} | 需要角色=${
-                  requiredRoles.join(",")
-                } | 用户角色=${(user.roles || []).join(",")}`,
+                $tr("plugins.auth.insufficientPermission", {
+                  path,
+                  required: requiredRoles.join(","),
+                  userRoles: (user.roles || []).join(","),
+                }),
               );
             }
           }
@@ -495,7 +496,7 @@ export function authPlugin(options: AuthPluginOptions = {}): Plugin {
           ? container.get<{ info: (msg: string) => void }>("logger")
           : null;
         if (logger) {
-          logger.info(`认证成功: ${path} | user=${user.id}`);
+          logger.info($tr("plugins.auth.success", { path, user: user.id }));
         }
       }
     },

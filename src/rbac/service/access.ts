@@ -13,6 +13,7 @@ export { getRbacService, RBAC_SERVICE } from "./runtime.ts";
 export type { MenuItem, RbacAccess, RbacUser } from "../types.ts";
 import { allowRouteByPatterns, parseRoutePatterns } from "./route-pattern.ts";
 import type { Permission, RbacAccess, RbacUser, Role } from "../types.ts";
+import { $tr } from "../../i18n.ts";
 
 export type EffectivePermissions = "*" | Set<string>;
 
@@ -183,13 +184,19 @@ export async function resolveRoleIdsFromInput(
   let roleIds = (input.roleIds ?? []).map(String).filter(Boolean);
   if (roleIds.length === 0 && input.role) {
     const role = await service.store.getRoleByCode(input.role);
-    if (!role) throw new Error(`未知角色: ${input.role}`);
+    if (!role) {
+      throw new Error(
+        $tr("plugins.rbac.unknownRole", { role: String(input.role) }),
+      );
+    }
     roleIds = [role.id];
   }
-  if (roleIds.length === 0) throw new Error("至少绑定一个角色");
+  if (roleIds.length === 0) throw new Error($tr("plugins.rbac.needOneRole"));
   for (const id of roleIds) {
     const role = await service.store.getRole(id);
-    if (!role) throw new Error(`包含无效角色 id: ${id}`);
+    if (!role) {
+      throw new Error($tr("plugins.rbac.invalidRoleId", { id: String(id) }));
+    }
   }
   return { roleIds };
 }
@@ -239,7 +246,7 @@ export async function assertNotRemovingLastSuperAdmin(
   if (
     had && !willHave && (await countSuperAdminHolders(container, userId)) < 1
   ) {
-    throw new Error("不能移除最后一个超级管理员角色绑定");
+    throw new Error($tr("plugins.rbac.cannotRemoveLastSuper"));
   }
 }
 

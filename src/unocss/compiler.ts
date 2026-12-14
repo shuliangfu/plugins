@@ -17,6 +17,12 @@ import {
   readdir,
   readTextFile,
 } from "@dreamer/runtime-adapter";
+import { $tr } from "../i18n.ts";
+import {
+  type PluginLogSink,
+  resolvePluginLogger,
+} from "../internal/plugin-logger.ts";
+import type { ServiceContainer } from "@dreamer/service";
 
 /**
  * 预设项：模块名字符串或已实例化的 UnoCSS 预设对象
@@ -75,6 +81,13 @@ export class UnoCompiler {
   private options: UnoCompileOptions;
   /** 编译结果缓存 */
   private cachedResult: CSSCompileResult | null = null;
+  /** 日志输出：默认 @dreamer/logger 默认实例，插件 onInit 后换成容器内 logger */
+  private log: PluginLogSink = resolvePluginLogger();
+
+  /** 由插件设置日志输出（容器内 logger） */
+  setLogger(container: ServiceContainer): void {
+    this.log = resolvePluginLogger(container);
+  }
   /** UnoCSS 生成器 */
   // deno-lint-ignore no-explicit-any
   private generator: any = null;
@@ -133,7 +146,11 @@ export class UnoCompiler {
         safelist: this.options.safelist || [],
       });
     } catch (error) {
-      console.error("[UnoCSS] 初始化生成器失败:", error);
+      this.log.error(
+        $tr("plugins.unocss.generatorInitFailed", { error: String(error) }),
+        undefined,
+        error,
+      );
       throw error;
     }
   }
@@ -148,7 +165,7 @@ export class UnoCompiler {
 
     // 检查入口文件是否存在（可选，UnoCSS 不强制要求入口文件）
     if (cssEntry && !(await exists(cssEntry))) {
-      console.warn(`[UnoCSS] CSS 入口文件不存在: ${cssEntry}`);
+      this.log.warn($tr("plugins.unocss.entryMissing", { path: cssEntry }));
     }
 
     // 如果有缓存且非开发模式，直接返回缓存
@@ -182,7 +199,7 @@ export class UnoCompiler {
       await this.initGenerator();
 
       if (!this.generator) {
-        throw new Error("UnoCSS 生成器未初始化");
+        throw new Error($tr("plugins.unocss.generatorNotReady"));
       }
 
       // 读取内容文件，拼接后交给 UnoCSS 内置 extractor 提取（extractorSplit 会 tokenize 源码）
@@ -205,7 +222,7 @@ export class UnoCompiler {
 
       // 合并生成的 CSS 和自定义 CSS
       const css = customCSS
-        ? `${genResult.css}\n\n/* 自定义样式 */\n${customCSS}`
+        ? `${genResult.css}\n\n/* Custom styles */\n${customCSS}`
         : genResult.css;
 
       // 生成内容 hash（用于缓存失效）
@@ -231,7 +248,11 @@ export class UnoCompiler {
 
       return result;
     } catch (error) {
-      console.error("[UnoCSS] 编译失败:", error);
+      this.log.error(
+        $tr("plugins.unocss.compileFailed", { error: String(error) }),
+        undefined,
+        error,
+      );
       return { css: "" };
     }
   }

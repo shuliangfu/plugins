@@ -17,12 +17,22 @@ import type { ServiceContainer } from "@dreamer/service";
 import { getRbacService } from "../../service/runtime.ts";
 import { listQueryFrom, type ListQuerySource } from "../../list-query.ts";
 import { parseMenuListQuery } from "../../menus/service.ts";
+import {
+  metadataLocale,
+  type PageLocale,
+  pageLocaleFrom,
+  pageTr,
+} from "../page-i18n.ts";
+import { getPluginsLocale } from "../../../i18n.ts";
 
 /** Route metadata used to generate <title> / <meta>. */
-export const metadata = {
-  title: "菜单管理",
-  description: "Menu management",
-};
+export function metadata(ctx?: unknown) {
+  const locale = metadataLocale(ctx);
+  return {
+    title: pageTr(locale, "plugins.rbac.page.menusTitle"),
+    description: pageTr(locale, "plugins.rbac.page.menusTitle"),
+  };
+}
 
 export type MenusPageData = {
   parentKey: string;
@@ -31,12 +41,23 @@ export type MenusPageData = {
   total: number;
   page: number;
   pageSize: number;
+  locale?: string;
 };
 
-const STATUS = [
-  { value: "active", label: "显示", tone: "success" as const },
-  { value: "disabled", label: "隐藏", tone: "default" as const },
-];
+function statusOptions(locale: PageLocale) {
+  return [
+    {
+      value: "active",
+      label: pageTr(locale, "plugins.rbac.page.visible"),
+      tone: "success" as const,
+    },
+    {
+      value: "disabled",
+      label: pageTr(locale, "plugins.rbac.page.hidden"),
+      tone: "default" as const,
+    },
+  ];
+}
 
 function currentPagePath(): string {
   const loc = (globalThis as { location?: { pathname?: string } }).location;
@@ -54,16 +75,18 @@ function goMenus(parentKey?: string): void {
 }
 
 const TOP_HINT_CLOSE_KEY = "rbac-menus-top-hint";
-const TOP_HINT_MESSAGE = "默认只显示顶级菜单，点击标题进入下级。";
 
 export default function MenusPage(
   props: RbacPanelProps & { data?: MenusPageData } & Partial<MenusPageData> =
     {},
 ): JSXRenderable {
   const d: Partial<MenusPageData> = props.data ?? props;
+  const locale = pageLocaleFrom(d);
+  const t = (key: string) => pageTr(locale, `plugins.rbac.page.${key}`);
+  const STATUS = statusOptions(locale);
   const parentKey = d.parentKey ?? "";
   const parentOptions = [
-    { value: "", label: "顶级菜单" },
+    { value: "", label: t("topLevel") },
     ...(d.parents ?? []),
   ];
   const pagePath = currentPagePath();
@@ -72,7 +95,7 @@ export default function MenusPage(
   const columns: Column[] = [
     {
       prop: "title",
-      label: "标题",
+      label: t("menuTitle"),
       sortable: true,
       minWidth: 150,
       value: (row: Row) => {
@@ -92,7 +115,7 @@ export default function MenusPage(
               href={href}
               underline
               class="cursor-pointer font-medium"
-              title="进入下级菜单"
+              title={t("enterChildren")}
               onClick={(e: Event) => {
                 e.preventDefault();
                 goMenus(String(row.key));
@@ -105,18 +128,18 @@ export default function MenusPage(
         );
       },
     },
-    { prop: "parentTitle", label: "上级", minWidth: 120 },
-    { prop: "path", label: "路径", sortable: true, minWidth: 180 },
+    { prop: "parentTitle", label: t("parent"), minWidth: 120 },
+    { prop: "path", label: t("path"), sortable: true, minWidth: 180 },
     {
       prop: "icon",
-      label: "图标",
+      label: t("icon"),
       align: "center",
       width: 80,
       value: (row: Row) => String(row.icon ?? ""),
     },
     {
       prop: "sort",
-      label: "排序",
+      label: t("sort"),
       type: "number",
       sortable: true,
       edit: true,
@@ -126,7 +149,7 @@ export default function MenusPage(
     },
     {
       prop: "status",
-      label: "显示",
+      label: t("visible"),
       type: "tag",
       inline: "switch",
       align: "center",
@@ -151,7 +174,7 @@ export default function MenusPage(
             <Breadcrumb
               items={[
                 {
-                  label: "菜单管理",
+                  label: t("menusTitle"),
                   onClick: (e: Event) => {
                     e.preventDefault();
                     goMenus();
@@ -166,7 +189,7 @@ export default function MenusPage(
               data-testid="menus-back-top"
               onClick={() => goMenus()}
             >
-              返回顶级
+              {t("backToTop")}
             </Button>
           </div>
         )
@@ -174,57 +197,58 @@ export default function MenusPage(
       <DataPanel
         panelKey="menus"
         alert={parentKey ? false : {
-          message: TOP_HINT_MESSAGE,
+          message: t("topHint"),
           key: "menus-top-hint",
-          closeConfirm: "关闭后将不再提示",
+          closeConfirm: t("closeNoMore"),
           closeKey: TOP_HINT_CLOSE_KEY,
         }}
         data={d.rows ?? []}
-        title="菜单列表"
+        title={t("menuList")}
+        locale={locale}
         columns={columns}
         search={{
           props: [
-            { prop: "keyword", label: "标题" },
-            { prop: "path", label: "路径" },
+            { prop: "keyword", label: t("menuTitle") },
+            { prop: "path", label: t("path") },
             {
               prop: "parentKey",
-              label: "上级",
+              label: t("parent"),
               type: "select" as const,
               options: parentOptions,
             },
           ],
         }}
         form={{
-          title: (row?: Row) => row?.id ? "修改菜单" : "添加菜单",
+          title: (row?: Row) => row?.id ? t("editMenu") : t("addMenu"),
           props: [
             {
               prop: "key",
-              label: "标识",
+              label: t("key"),
               required: true,
               createOnly: true,
               pattern: "^[a-z][a-z0-9_.-]{0,63}$",
-              placeholder: "例如 users.wearing",
+              placeholder: t("keyPlaceholder"),
             },
             {
               prop: "parentKey",
-              label: "上级菜单",
+              label: t("parentMenu"),
               type: "select" as const,
               options: parentOptions,
               initial: parentKey || undefined,
             },
-            { prop: "titleZh", label: "中文标题", max: 64 },
-            { prop: "titleEn", label: "英文标题", max: 64 },
-            { prop: "path", label: "路径", max: 200, placeholder: "/users" },
-            { prop: "icon", label: "图标", max: 32, initial: "star" },
+            { prop: "titleZh", label: t("titleZh"), max: 64 },
+            { prop: "titleEn", label: t("titleEn"), max: 64 },
+            { prop: "path", label: t("path"), max: 200, placeholder: "/users" },
+            { prop: "icon", label: t("icon"), max: 32, initial: "star" },
             {
               prop: "sort",
-              label: "排序",
+              label: t("sort"),
               type: "number" as const,
               initial: 100,
             },
             {
               prop: "status",
-              label: "显示",
+              label: t("visible"),
               type: "select" as const,
               options: STATUS,
               initial: "active",
@@ -232,14 +256,19 @@ export default function MenusPage(
           ],
         }}
         view={{
-          title: "菜单明细",
+          title: t("menuDetails"),
           props: [
-            { prop: "title", label: "标题" },
-            { prop: "parentTitle", label: "上级" },
-            { prop: "path", label: "路径" },
-            { prop: "icon", label: "图标" },
-            { prop: "sort", label: "排序" },
-            { prop: "status", label: "显示", type: "tag", options: STATUS },
+            { prop: "title", label: t("menuTitle") },
+            { prop: "parentTitle", label: t("parent") },
+            { prop: "path", label: t("path") },
+            { prop: "icon", label: t("icon") },
+            { prop: "sort", label: t("sort") },
+            {
+              prop: "status",
+              label: t("visible"),
+              type: "tag",
+              options: STATUS,
+            },
           ],
         }}
         toolbar={{
@@ -289,7 +318,7 @@ export async function load(
   const parentKey = params.get("parentKey") ?? "";
   const locale = service.menu.options.getLocale
     ? await service.menu.options.getLocale(ctx)
-    : "zh-CN";
+    : getPluginsLocale();
   const parents = await service.menu.listParentOptions(locale);
   const { page, pageSize } = listQueryFrom(ctx);
   const result = await service.menu.listMenuRows({
@@ -304,5 +333,6 @@ export async function load(
     total: result.total,
     page,
     pageSize,
+    locale: getPluginsLocale(),
   };
 }

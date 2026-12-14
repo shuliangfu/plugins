@@ -16,6 +16,7 @@ import {
   type ThemeMode,
 } from "@dreamer/theme";
 import { isRuntimeEnvDev } from "../internal/runtime-env.ts";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 // 重新导出 @dreamer/theme 的类型和函数
 export type { DarkModeStrategy, ThemeMode, ThemeOptions } from "@dreamer/theme";
@@ -416,6 +417,7 @@ export function themePlugin(options: ThemePluginOptions = {}): Plugin {
      * 注册主题服务到容器
      */
     onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       // 创建主题实例
       themeInstance = createTheme({
         defaultMode,
@@ -483,7 +485,7 @@ export function themePlugin(options: ThemePluginOptions = {}): Plugin {
           : null;
         if (logger) {
           logger.info(
-            `主题插件已初始化: defaultMode=${defaultMode}, strategy=${strategy}`,
+            $tr("plugins.theme.initialized", { defaultMode, strategy }),
           );
         }
       }
@@ -588,9 +590,9 @@ export function themePlugin(options: ThemePluginOptions = {}): Plugin {
             : null;
           if (logger) {
             logger.warn(
-              `主题注入失败: ${
-                error instanceof Error ? error.message : String(error)
-              }`,
+              $tr("plugins.theme.injectFailed", {
+                error: error instanceof Error ? error.message : String(error),
+              }),
             );
           }
         }

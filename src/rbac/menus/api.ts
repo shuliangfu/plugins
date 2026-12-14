@@ -6,6 +6,7 @@ import type { RequestContext } from "@dreamer/plugin";
 import type { RbacService } from "../service/service.ts";
 import { allMenuRows, parseMenuListQuery } from "./service.ts";
 import type { MenuFail } from "./types.ts";
+import { $tr, getPluginsLocale } from "../../i18n.ts";
 
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -54,7 +55,7 @@ async function localeOf(
 ): Promise<string> {
   const getLocale = service.menu.options.getLocale;
   if (getLocale) return await getLocale(ctx);
-  return "zh-CN";
+  return getPluginsLocale();
 }
 
 export async function requireMenuDeveloper(
@@ -102,9 +103,9 @@ export async function handleMenuApi(
         queryOf(ctx).get("key") ??
         (restful && sub !== "/" ? sub.slice(1) : "")
     ).trim();
-    if (!id) return json({ message: "缺少 id" }, 400);
+    if (!id) return json({ message: $tr("plugins.rbac.missingId") }, 400);
     const row = await menus.getMenuByKey(id, locale);
-    if (!row) return json({ message: "菜单不存在" }, 404);
+    if (!row) return json({ message: $tr("plugins.rbac.menuNotFound") }, 404);
     return json(row);
   }
   if (
@@ -182,7 +183,9 @@ export async function handleMenuApi(
           removed: 0,
           failed: ids.map((id) => ({
             id,
-            error: !ids.length ? "缺少 id" : "unknown field",
+            error: !ids.length
+              ? $tr("plugins.rbac.missingId")
+              : $tr("plugins.rbac.unknownField"),
           })),
         },
         400,

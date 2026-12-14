@@ -17,6 +17,7 @@
 
 import type { Plugin, RequestContext } from "@dreamer/plugin";
 import type { ServiceContainer } from "@dreamer/service";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 /**
  * CORS 插件配置选项
@@ -210,6 +211,7 @@ export function corsPlugin(options: CorsPluginOptions = {}): Plugin {
      * 注册 CORS 服务到容器
      */
     onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       // 注册 CORS 配置服务
       container.registerSingleton("corsConfig", () => ({
         origin,
@@ -234,7 +236,10 @@ export function corsPlugin(options: CorsPluginOptions = {}): Plugin {
             ? origin.join(", ")
             : origin;
           logger.info(
-            `CORS 插件已初始化: origin=${originStr}, credentials=${credentials}`,
+            $tr("plugins.cors.initialized", {
+              origin: originStr,
+              credentials: String(credentials),
+            }),
           );
         }
       }
@@ -303,9 +308,11 @@ export function corsPlugin(options: CorsPluginOptions = {}): Plugin {
             : null;
           if (logger) {
             logger.info(
-              `CORS 预检请求: ${ctx.path} | origin=${requestOrigin} | allowed=${
-                allowedOriginValue !== null
-              }`,
+              $tr("plugins.cors.preflight", {
+                path: ctx.path,
+                origin: requestOrigin ?? "",
+                allowed: String(allowedOriginValue !== null),
+              }),
             );
           }
         }
@@ -376,7 +383,11 @@ export function corsPlugin(options: CorsPluginOptions = {}): Plugin {
           : null;
         if (logger) {
           logger.info(
-            `CORS 响应: ${ctx.path} | origin=${requestOrigin} | allowed-origin=${allowedOriginValue}`,
+            $tr("plugins.cors.response", {
+              path: ctx.path,
+              origin: requestOrigin ?? "",
+              allowedOrigin: String(allowedOriginValue),
+            }),
           );
         }
       }

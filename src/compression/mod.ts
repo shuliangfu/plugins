@@ -17,6 +17,7 @@
 
 import type { Plugin, RequestContext } from "@dreamer/plugin";
 import type { ServiceContainer } from "@dreamer/service";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 /**
  * 压缩插件配置选项
@@ -226,6 +227,7 @@ export function compressionPlugin(
      * 注册压缩服务到容器
      */
     onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       // 注册压缩配置服务
       container.registerSingleton("compressionConfig", () => ({
         level,
@@ -262,9 +264,11 @@ export function compressionPlugin(
           : null;
         if (logger) {
           logger.info(
-            `压缩插件已初始化: level=${level}, threshold=${threshold}, encodings=${
-              encodings.join(",")
-            }`,
+            $tr("plugins.compression.initialized", {
+              level: String(level),
+              threshold: String(threshold),
+              encodings: encodings.join(","),
+            }),
           );
         }
       }
@@ -356,7 +360,13 @@ export function compressionPlugin(
               1,
             );
             logger.info(
-              `压缩响应: ${ctx.path} | ${encoding} | ${data.length} -> ${compressed.length} bytes (${ratio}% 压缩率)`,
+              $tr("plugins.compression.compressed", {
+                path: ctx.path,
+                encoding,
+                before: String(data.length),
+                after: String(compressed.length),
+                ratio,
+              }),
             );
           }
         }
@@ -368,9 +378,9 @@ export function compressionPlugin(
             : null;
           if (logger) {
             logger.info(
-              `压缩失败: ${
-                error instanceof Error ? error.message : String(error)
-              }`,
+              $tr("plugins.compression.failed", {
+                error: error instanceof Error ? error.message : String(error),
+              }),
             );
           }
         }

@@ -20,6 +20,7 @@ import {
   withOwnRoutes,
 } from "../catalog-rows.ts";
 import { handleMenuApi } from "../menus/api.ts";
+import { $tr } from "../../i18n.ts";
 
 export async function handleRbacApi(
   ctx: RequestContext,
@@ -43,7 +44,7 @@ export async function handleRbacApi(
       const item = id ? await service.store.getRole(id) : null;
       return item
         ? json({ ok: true, data: await roleViewData(service, item) })
-        : json({ ok: false, error: "not found" }, 404);
+        : json({ ok: false, error: $tr("plugins.rbac.notFound") }, 404);
     }
     if (method === "POST" && rel === "/roles/create") {
       const body = await readBody(ctx);
@@ -53,7 +54,9 @@ export async function handleRbacApi(
     if (method === "POST" && rel === "/roles/update") {
       const body = await readBody(ctx);
       const current = await service.store.getRole(String(body.id ?? ""));
-      if (!current) return json({ ok: false, error: "not found" }, 404);
+      if (!current) {
+        return json({ ok: false, error: $tr("plugins.rbac.notFound") }, 404);
+      }
       const item = await service.saveRole({
         ...current,
         ...rolePatch(body),
@@ -79,7 +82,7 @@ export async function handleRbacApi(
       const id = query(ctx, "id");
       const item = id ? await service.store.getRole(id) : null;
       if (!item) {
-        return json({ ok: false, error: "not found" }, 404);
+        return json({ ok: false, error: $tr("plugins.rbac.notFound") }, 404);
       }
       const catalog = await visibleCatalog(service);
       return json({
@@ -133,7 +136,7 @@ export async function handleRbacApi(
       const item = id ? await service.store.getPermission(id) : null;
       return item
         ? json({ ok: true, data: await permissionViewData(service, item) })
-        : json({ ok: false, error: "not found" }, 404);
+        : json({ ok: false, error: $tr("plugins.rbac.notFound") }, 404);
     }
     if (method === "POST" && rel === "/permissions/create") {
       const body = await readBody(ctx);
@@ -145,7 +148,9 @@ export async function handleRbacApi(
     if (method === "POST" && rel === "/permissions/update") {
       const body = await readBody(ctx);
       const current = await service.store.getPermission(String(body.id ?? ""));
-      if (!current) return json({ ok: false, error: "not found" }, 404);
+      if (!current) {
+        return json({ ok: false, error: $tr("plugins.rbac.notFound") }, 404);
+      }
       const item = await service.savePermission({
         ...current,
         ...permissionPatch(body),
@@ -168,7 +173,7 @@ export async function handleRbacApi(
       const id = query(ctx, "id");
       const item = id ? await service.store.getPermission(id) : null;
       if (!item) {
-        return json({ ok: false, error: "not found" }, 404);
+        return json({ ok: false, error: $tr("plugins.rbac.notFound") }, 404);
       }
       const catalog = await visibleCatalog(service);
       return json({
@@ -223,7 +228,9 @@ export async function handleRbacApi(
     }
     if (method === "GET" && rel === "/assign/view") {
       const id = query(ctx, "id") || query(ctx, "userId");
-      if (!id) return json({ ok: false, error: "id required" }, 400);
+      if (!id) {
+        return json({ ok: false, error: $tr("plugins.rbac.idRequired") }, 400);
+      }
       const user = await findListUser(service, id);
       const item = await assignmentRow(service, id, user);
       return json({ ok: true, data: item });
@@ -235,7 +242,12 @@ export async function handleRbacApi(
     if (method === "POST" && (rel === "/assign" || rel === "/assign/update")) {
       const body = await readBody(ctx);
       const userId = String(body.userId ?? body.id ?? "");
-      if (!userId) return json({ ok: false, error: "userId required" }, 400);
+      if (!userId) {
+        return json(
+          { ok: false, error: $tr("plugins.rbac.userIdRequired") },
+          400,
+        );
+      }
       const current = await service.store.getAssignment(userId);
       await service.store.saveAssignment({
         userId,
@@ -339,7 +351,7 @@ export async function handleRbacApi(
     // Fall through so those handlers run.
     const section = rel.split("/").filter(Boolean)[0];
     if (section && PLUGIN_API_SECTIONS.has(section)) {
-      return json({ ok: false, error: "not found" }, 404);
+      return json({ ok: false, error: $tr("plugins.rbac.notFound") }, 404);
     }
     return null;
   } catch (error) {
@@ -409,12 +421,14 @@ async function handleRestful(
       const item = await service.store.getRole(roleId);
       return item
         ? json({ ok: true, data: await roleViewData(service, item) })
-        : json({ ok: false, error: "not found" }, 404);
+        : json({ ok: false, error: $tr("plugins.rbac.notFound") }, 404);
     }
     if (method === "PUT") {
       const body = await readBody(ctx);
       const current = await service.store.getRole(roleId);
-      if (!current) return json({ ok: false, error: "not found" }, 404);
+      if (!current) {
+        return json({ ok: false, error: $tr("plugins.rbac.notFound") }, 404);
+      }
       const item = await service.saveRole({
         ...current,
         ...rolePatch(body),
@@ -444,12 +458,14 @@ async function handleRestful(
       const item = await service.store.getPermission(permissionId);
       return item
         ? json({ ok: true, data: await permissionViewData(service, item) })
-        : json({ ok: false, error: "not found" }, 404);
+        : json({ ok: false, error: $tr("plugins.rbac.notFound") }, 404);
     }
     if (method === "PUT") {
       const body = await readBody(ctx);
       const current = await service.store.getPermission(permissionId);
-      if (!current) return json({ ok: false, error: "not found" }, 404);
+      if (!current) {
+        return json({ ok: false, error: $tr("plugins.rbac.notFound") }, 404);
+      }
       const item = await service.savePermission({
         ...current,
         ...permissionPatch(body),

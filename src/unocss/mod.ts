@@ -25,7 +25,9 @@ import {
 } from "@dreamer/runtime-adapter";
 import type { ServiceContainer } from "@dreamer/service";
 import { isRuntimeEnvDev } from "../internal/runtime-env.ts";
+import { resolvePluginLogger } from "../internal/plugin-logger.ts";
 import { UnoCompiler } from "./compiler.ts";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 /**
  * UnoCSS 预设：可为模块名（字符串）或已实例化的预设对象。
@@ -207,6 +209,7 @@ export function unocssPlugin(options: UnoCSSPluginOptions): Plugin {
      * 注册 UnoCSS 服务到容器
      */
     onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       // 判断是否为开发模式（与 dweb App 的 RUNTIME_ENV=dev 一致）
       const isDev = isRuntimeEnvDev();
 
@@ -239,6 +242,7 @@ export function unocssPlugin(options: UnoCSSPluginOptions): Plugin {
         theme,
         safelist,
       });
+      compiler.setLogger(container);
 
       // 注册 CSS 编译器服务
       container.registerSingleton("unocssCompiler", () => compiler);
@@ -308,9 +312,9 @@ export function unocssPlugin(options: UnoCSSPluginOptions): Plugin {
             : null;
           if (logger) {
             logger.info(
-              `UnoCSS 编译失败: ${
-                error instanceof Error ? error.message : String(error)
-              }`,
+              $tr("plugins.unocss.compileFailed", {
+                error: error instanceof Error ? error.message : String(error),
+              }),
             );
           }
           return new Response("/* UnoCSS compile error */", {
@@ -329,9 +333,9 @@ export function unocssPlugin(options: UnoCSSPluginOptions): Plugin {
           : null;
         if (logger) {
           logger.info(
-            `UnoCSS 编译失败: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
+            $tr("plugins.unocss.compileFailed", {
+              error: error instanceof Error ? error.message : String(error),
+            }),
           );
         }
       }
@@ -403,9 +407,9 @@ export function unocssPlugin(options: UnoCSSPluginOptions): Plugin {
           : null;
         if (logger) {
           logger.info(
-            `CSS 注入失败: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
+            $tr("plugins.unocss.injectFailed", {
+              error: error instanceof Error ? error.message : String(error),
+            }),
           );
         }
       }
@@ -445,11 +449,19 @@ export function unocssPlugin(options: UnoCSSPluginOptions): Plugin {
         container.tryGet<string[]>("pluginBuildCssLinks")?.push(linkTag);
 
         if (logger) {
-          logger.info(`UnoCSS 编译完成: ${result.filename}`);
-          logger.info(`CSS 大小: ${result.css.length} 字符`);
+          logger.info(
+            $tr("plugins.unocss.compiled", { filename: result.filename }),
+          );
+          logger.info(
+            $tr("plugins.unocss.cssSize", { chars: String(result.css.length) }),
+          );
         }
       } catch (error) {
-        console.error("[UnoCSS] 构建编译失败:", error);
+        resolvePluginLogger(container).error(
+          $tr("plugins.unocss.buildFailed", { error: String(error) }),
+          undefined,
+          error,
+        );
       }
     },
   };

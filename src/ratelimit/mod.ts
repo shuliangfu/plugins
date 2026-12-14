@@ -18,7 +18,7 @@
 
 import type { Plugin, RequestContext } from "@dreamer/plugin";
 import type { ServiceContainer } from "@dreamer/service";
-import { $tr } from "../i18n.ts";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 /**
  * 根据解析后的插件 `name` 生成服务容器中的注册键（与 {@link rateLimitPlugin} 内一致）。
@@ -287,7 +287,7 @@ export function rateLimitPlugin(options: RateLimitPluginOptions = {}): Plugin {
     include,
     skip = [],
     statusCode = 429,
-    message = "请求过于频繁，请稍后再试",
+    message,
     headers = true,
     headerPrefix = "X-RateLimit",
     debug = false,
@@ -361,6 +361,7 @@ export function rateLimitPlugin(options: RateLimitPluginOptions = {}): Plugin {
      * 注册限流服务到容器
      */
     onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       // 注册限流配置服务（键含插件名，支持同进程多实例）
       container.registerSingleton(containerConfigKey, () => ({
         max,
@@ -417,7 +418,10 @@ export function rateLimitPlugin(options: RateLimitPluginOptions = {}): Plugin {
           : null;
         if (logger) {
           logger.info(
-            `速率限制插件已初始化: max=${max}, windowMs=${windowMs}`,
+            $tr("plugins.ratelimit.initialized", {
+              max: String(max),
+              windowMs: String(windowMs),
+            }),
           );
         }
       }
@@ -472,10 +476,8 @@ export function rateLimitPlugin(options: RateLimitPluginOptions = {}): Plugin {
         }
 
         // 构建响应体（默认文案走 i18n）
-        const displayMessage = typeof message === "string" &&
-            message === "请求过于频繁，请稍后再试"
-          ? $tr("plugins.ratelimit.defaultMessage")
-          : message;
+        const displayMessage = message ??
+          $tr("plugins.ratelimit.defaultMessage");
         const body = typeof displayMessage === "string"
           ? JSON.stringify({ error: displayMessage })
           : JSON.stringify(displayMessage);
@@ -495,7 +497,12 @@ export function rateLimitPlugin(options: RateLimitPluginOptions = {}): Plugin {
             : null;
           if (logger) {
             logger.info(
-              `速率限制触发: ${ctx.path} | key=${key} | count=${count}/${max}`,
+              $tr("plugins.ratelimit.triggered", {
+                path: ctx.path,
+                key,
+                count: String(count),
+                max: String(max),
+              }),
             );
           }
         }
@@ -510,7 +517,13 @@ export function rateLimitPlugin(options: RateLimitPluginOptions = {}): Plugin {
           : null;
         if (logger) {
           logger.info(
-            `速率限制检查: ${ctx.path} | key=${key} | count=${count}/${max} | remaining=${remaining}`,
+            $tr("plugins.ratelimit.checked", {
+              path: ctx.path,
+              key,
+              count: String(count),
+              max: String(max),
+              remaining: String(remaining),
+            }),
           );
         }
       }

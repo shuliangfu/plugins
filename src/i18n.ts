@@ -1,8 +1,10 @@
 /**
  * @module @dreamer/plugins/i18n.ts
  *
- * Plugins package i18n: user-facing messages for social (OAuth/share) and
- * ratelimit. Locale is detected from LANGUAGE / LC_ALL / LANG.
+ * Plugins package i18n: user-facing messages for plugin logs and API text.
+ * Locale priority aligns with dweb applyConfiguredLanguage:
+ * container config.language (if zh-CN / en-US) > system LANGUAGE/LC_ALL/LANG > en-US.
+ * Unsupported config.language falls back to en-US. Only zh-CN and en-US are shipped.
  */
 
 import {
@@ -12,6 +14,7 @@ import {
   type TranslationParams,
 } from "@dreamer/i18n";
 import { getEnv } from "@dreamer/runtime-adapter";
+import type { ServiceContainer } from "@dreamer/service";
 import enUS from "./locales/en-US.json" with { type: "json" };
 import zhCN from "./locales/zh-CN.json" with { type: "json" };
 
@@ -28,6 +31,7 @@ let pluginsI18n: I18n | null = null;
 
 /**
  * Detect locale from environment (LANGUAGE, LC_ALL, LANG).
+ * Returns en-US when unset or unsupported (plugins only ship zh-CN / en-US).
  */
 export function detectLocale(): Locale {
   const langEnv = getEnv("LANGUAGE") || getEnv("LC_ALL") || getEnv("LANG");
@@ -45,6 +49,22 @@ export function detectLocale(): Locale {
   if (primary === "zh") return "zh-CN";
   if (primary === "en") return "en-US";
   return DEFAULT_LOCALE;
+}
+
+/**
+ * Resolve plugins locale from an optional config.language value.
+ * Supported zh-CN / en-US are used as-is; unsupported values fall back to en-US;
+ * missing value uses system detection then en-US.
+ */
+export function resolvePluginsLocale(
+  language?: string | null,
+): Locale {
+  if (language) {
+    return PLUGINS_LOCALES.includes(language as Locale)
+      ? (language as Locale)
+      : DEFAULT_LOCALE;
+  }
+  return detectLocale();
 }
 
 function initPluginsI18n(): void {
@@ -67,6 +87,36 @@ initPluginsI18n();
 export function setPluginsLocale(lang: Locale): void {
   initPluginsI18n();
   if (pluginsI18n) pluginsI18n.setLocale(lang);
+}
+
+/**
+ * Read language from container config and apply it to the plugins i18n instance.
+ * Safe when config is missing. Call from each plugin onInit before logging with $tr.
+ */
+/**
+ * Current plugins package locale after apply/set.
+ */
+export function getPluginsLocale(): Locale {
+  initPluginsI18n();
+  const cur = pluginsI18n?.getLocale();
+  return cur === "zh-CN" || cur === "en-US" ? cur : DEFAULT_LOCALE;
+}
+
+export function applyPluginsLocaleFromContainer(
+  container: ServiceContainer,
+): Locale {
+  let language: string | undefined | null;
+  try {
+    if (container.has("config")) {
+      const config = container.get<{ language?: string }>("config");
+      language = config?.language;
+    }
+  } catch {
+    language = undefined;
+  }
+  const locale = resolvePluginsLocale(language);
+  setPluginsLocale(locale);
+  return locale;
 }
 
 /**

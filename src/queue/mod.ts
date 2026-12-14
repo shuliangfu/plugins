@@ -21,7 +21,9 @@ import type { ServiceContainer } from "@dreamer/service";
 import {
   buildPluginTaskLogger,
   type PluginTaskLogger,
+  resolvePluginLogger,
 } from "../internal/plugin-logger.ts";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 /** 重新导出，便于 `queuePlugin(options, logger)` 第二参类型标注 */
 export type { LoggerConfig } from "@dreamer/logger";
@@ -74,24 +76,26 @@ type QueuePluginRuntime = {
  */
 function validateQueuePluginOptions(options: QueuePluginOptions): void {
   if (!options.manager || typeof options.manager !== "object") {
-    throw new Error("queuePlugin: manager must be an object");
+    throw new Error($tr("plugins.queue.managerMustBeObject"));
   }
   if (!options.manager.adapter) {
-    throw new Error("queuePlugin: manager.adapter is required");
+    throw new Error($tr("plugins.queue.adapterRequired"));
   }
   const queues = options.queues;
   if (queues === undefined) return;
   if (!Array.isArray(queues)) {
-    throw new Error("queuePlugin: queues must be an array");
+    throw new Error($tr("plugins.queue.queuesMustBeArray"));
   }
   for (let i = 0; i < queues.length; i++) {
     const q = queues[i];
     if (!q || typeof q !== "object") {
-      throw new Error(`queuePlugin: queues[${i}] must be an object`);
+      throw new Error(
+        $tr("plugins.queue.queueMustBeObject", { index: String(i) }),
+      );
     }
     if (typeof q.name !== "string" || q.name.trim() === "") {
       throw new Error(
-        `queuePlugin: queues[${i}].name must be a non-empty string`,
+        $tr("plugins.queue.queueNameRequired", { index: String(i) }),
       );
     }
   }
@@ -106,16 +110,19 @@ function wrapJobProcessor(
   processor: JobProcessor,
 ): JobProcessor {
   return async (job) => {
-    logger.info("job start", {
+    logger.info($tr("plugins.queue.jobStart"), {
       queue: queueName,
       id: job.id,
       name: job.name,
     });
     try {
       await processor(job);
-      logger.info("job completed", { queue: queueName, id: job.id });
+      logger.info($tr("plugins.queue.jobCompleted"), {
+        queue: queueName,
+        id: job.id,
+      });
     } catch (error) {
-      logger.error("job failed", error);
+      logger.error($tr("plugins.queue.jobFailed"), error);
       throw error;
     }
   };
@@ -160,13 +167,14 @@ export function queuePlugin(
   let manager: QueueManager | null = null;
   /** 由 `buildPluginTaskLogger` 创建、需在 `onStop` 中 `close` 的 Logger */
   let dreamerToClose: Logger | null = null;
+  /** onStart 建立的任务日志器，供 onStop 记录关闭错误 */
+  let taskLog: PluginTaskLogger | null = null;
 
   const queueEntries = options.queues ?? [];
 
   return {
     name: PLUGIN_NAME,
     version: PLUGIN_VERSION,
-
     config: {
       queue: {
         managerName: options.managerName ?? "default",
@@ -179,6 +187,7 @@ export function queuePlugin(
      * 应用启动后创建管理器、注册容器、创建队列并可选启动 `process`
      */
     onStart(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       const built = buildPluginTaskLogger(
         container,
         runtime.logger,
@@ -186,6 +195,7 @@ export function queuePlugin(
       );
       dreamerToClose = built.dreamerToClose;
       const log = built.taskLogger;
+      taskLog = log;
 
       const mgrName = runtime.options.managerName ?? "default";
       manager = createQueueManager(
@@ -201,7 +211,7 @@ export function queuePlugin(
       }
 
       /** 启动完成系诊断信息，用 debug 避免默认 info 刷屏 */
-      log.debug?.("queue manager started", {
+      log.debug?.($tr("plugins.queue.managerStarted"), {
         managerName: mgrName,
         queueCount: queueEntries.length,
       });
@@ -210,12 +220,16 @@ export function queuePlugin(
     /**
      * 先关闭队列管理器，再关闭插件专用 Logger
      */
-    async onStop(_container: ServiceContainer) {
+    async onStop(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
+      const fallback = resolvePluginLogger(container);
+      const warn = (msg: string, e: unknown) =>
+        taskLog ? taskLog.warn(msg, e) : fallback.warn(msg, undefined, e);
       if (manager) {
         try {
           await manager.close();
         } catch (e) {
-          console.warn("queuePlugin onStop manager close error:", e);
+          warn($tr("plugins.queue.stopManagerCloseError"), e);
         }
         manager = null;
       }
@@ -223,10 +237,16 @@ export function queuePlugin(
         try {
           await dreamerToClose.close();
         } catch (e) {
-          console.warn("queuePlugin onStop logger close error:", e);
+          // 该 Logger 关闭失败，改用容器或默认 logger 记录
+          resolvePluginLogger(container).warn(
+            $tr("plugins.queue.stopLoggerCloseError"),
+            undefined,
+            e,
+          );
         }
         dreamerToClose = null;
       }
+      taskLog = null;
     },
   };
 }

@@ -18,6 +18,7 @@ import {
   setRbacBoot,
   unregisterRbacService,
 } from "./service/runtime.ts";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 export {
   ensureRbacReady,
@@ -108,7 +109,7 @@ export function rbacPlugin(options: RbacPluginOptions): Plugin {
 
   const boot = async (container?: ServiceContainer) => {
     const target = container ?? pendingContainer;
-    if (!target) throw new Error("rbacPlugin is not initialized");
+    if (!target) throw new Error($tr("plugins.rbac.notInitialized"));
     const existing = getRbacServiceOrNull(target);
     if (existing) return existing;
     if (initPromise) return initPromise;
@@ -147,6 +148,7 @@ export function rbacPlugin(options: RbacPluginOptions): Plugin {
       return true;
     },
     async onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       pendingContainer = container;
       if (canInitNow(options)) await boot?.(container);
     },

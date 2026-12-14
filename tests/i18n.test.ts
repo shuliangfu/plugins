@@ -30,7 +30,7 @@ describe("i18n 国际化插件", () => {
       expect(plugin.name).toBe("@dreamer/plugins-i18n");
       expect(plugin.version).toBe("1.0.0");
       expect(plugin.config?.i18n).toBeDefined();
-      expect(i18nConfig?.defaultLocale).toBe("zh-CN");
+      expect(i18nConfig?.defaultLocale).toBe("en-US");
       expect(i18nConfig?.locales).toContain("zh-CN");
       expect(i18nConfig?.locales).toContain("en-US");
     });

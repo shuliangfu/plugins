@@ -16,6 +16,7 @@
 
 import type { Plugin, RequestContext } from "@dreamer/plugin";
 import type { ServiceContainer } from "@dreamer/service";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 /**
  * SEO 插件配置选项
@@ -176,6 +177,7 @@ export function seoPlugin(options: SEOPluginOptions = {}): Plugin {
      * 注册 SEO 服务到容器
      */
     onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       // 注册 SEO 配置服务
       container.registerSingleton("seoConfig", () => ({
         title,
@@ -222,12 +224,16 @@ export function seoPlugin(options: SEOPluginOptions = {}): Plugin {
         ? container.get<{ info: (msg: string) => void }>("logger")
         : null;
       if (logger) {
-        logger.info("SEO 插件已初始化");
+        logger.info($tr("plugins.seo.initialized"));
         if (generateSitemap) {
-          logger.info(`Sitemap 将生成到: ${sitemapPath}`);
+          logger.info(
+            $tr("plugins.seo.sitemapWillGenerate", { path: sitemapPath }),
+          );
         }
         if (generateRobots) {
-          logger.info(`Robots.txt 将生成到: ${robotsPath}`);
+          logger.info(
+            $tr("plugins.seo.robotsWillGenerate", { path: robotsPath }),
+          );
         }
       }
     },
@@ -379,9 +385,9 @@ export function seoPlugin(options: SEOPluginOptions = {}): Plugin {
           : null;
         if (logger) {
           logger.info(
-            `SEO 标签注入失败: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
+            $tr("plugins.seo.tagInjectFailed", {
+              error: error instanceof Error ? error.message : String(error),
+            }),
           );
         }
       }
@@ -414,14 +420,16 @@ export function seoPlugin(options: SEOPluginOptions = {}): Plugin {
           // 实际应该从路由收集 URL
           const _sitemap = await seoService.generateSitemap([]);
           if (logger) {
-            logger.info(`Sitemap 已生成: ${sitemapPath}`);
+            logger.info(
+              $tr("plugins.seo.sitemapGenerated", { path: sitemapPath }),
+            );
           }
         } catch (error) {
           if (logger) {
             logger.info(
-              `Sitemap 生成失败: ${
-                error instanceof Error ? error.message : String(error)
-              }`,
+              $tr("plugins.seo.sitemapFailed", {
+                error: error instanceof Error ? error.message : String(error),
+              }),
             );
           }
         }
@@ -432,14 +440,16 @@ export function seoPlugin(options: SEOPluginOptions = {}): Plugin {
         try {
           const _robots = seoService.generateRobots();
           if (logger) {
-            logger.info(`Robots.txt 已生成: ${robotsPath}`);
+            logger.info(
+              $tr("plugins.seo.robotsGenerated", { path: robotsPath }),
+            );
           }
         } catch (error) {
           if (logger) {
             logger.info(
-              `Robots.txt 生成失败: ${
-                error instanceof Error ? error.message : String(error)
-              }`,
+              $tr("plugins.seo.robotsFailed", {
+                error: error instanceof Error ? error.message : String(error),
+              }),
             );
           }
         }

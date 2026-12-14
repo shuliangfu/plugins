@@ -6,7 +6,12 @@
  * 否则独立 `createLogger`。
  */
 
-import { createLogger, Logger, type LoggerConfig } from "@dreamer/logger";
+import {
+  createLogger,
+  Logger,
+  logger as defaultLogger,
+  type LoggerConfig,
+} from "@dreamer/logger";
 import { cwd, resolve } from "@dreamer/runtime-adapter";
 import type { ServiceContainer } from "@dreamer/service";
 
@@ -188,4 +193,19 @@ export function buildPluginTaskLogger(
     taskLogger: adaptDreamerLogger(standalone),
     dreamerToClose: standalone,
   };
+}
+
+/**
+ * 从容器取 `@dreamer/logger` 的 `Logger` 实例；没有时用 `@dreamer/logger` 的默认 `logger`。
+ * 供没有专用日志配置的插件（如编译器、onStop 兜底）写日志，避免直接调用 console。
+ */
+/**
+ * 插件写日志所需的最小接口（Logger 满足该接口）
+ */
+export type PluginLogSink = Pick<Logger, "debug" | "info" | "warn" | "error">;
+
+export function resolvePluginLogger(
+  container?: ServiceContainer,
+): PluginLogSink {
+  return (container && tryGetDreamerLogger(container)) || defaultLogger;
 }

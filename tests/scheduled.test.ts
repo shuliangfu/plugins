@@ -11,6 +11,7 @@ import {
   scheduledPlugin,
   type ScheduledTaskEntry,
 } from "../src/scheduled/mod.ts";
+import { $tr } from "../src/i18n.ts";
 
 /**
  * 构造插件并触发与非法 `tasks` 相关的校验（类型上放宽以便测运行时校验）
@@ -27,11 +28,11 @@ describe("计划任务插件（scheduled）", () => {
     it("应拒绝非数组 tasks", () => {
       expectScheduledPluginThrows(
         null,
-        "scheduledPlugin: tasks must be an array",
+        $tr("plugins.scheduled.tasksMustBeArray"),
       );
       expectScheduledPluginThrows(
         {} as unknown as ScheduledTaskEntry[],
-        "scheduledPlugin: tasks must be an array",
+        $tr("plugins.scheduled.tasksMustBeArray"),
       );
     });
 
@@ -56,7 +57,8 @@ describe("计划任务插件（scheduled）", () => {
     it("应拒绝 tasks[i] 非对象", () => {
       expectScheduledPluginThrows(
         [null],
-        "scheduledPlugin: tasks[0] must be an object",
+        "scheduledPlugin: " +
+          $tr("plugins.scheduled.taskMustBeObject", { index: "0" }),
       );
     });
 
@@ -69,21 +71,24 @@ describe("计划任务插件（scheduled）", () => {
             script: "./x.ts",
           },
         ],
-        'scheduledPlugin: tasks[0] must have exactly one of "command" or "script"',
+        "scheduledPlugin: " +
+          $tr("plugins.scheduled.taskNeedsOneOf", { index: "0" }),
       );
     });
 
     it("应拒绝既不包含 command 也不包含 script", () => {
       expectScheduledPluginThrows(
         [{ cron: "* * * * *" }],
-        'scheduledPlugin: tasks[0] must have exactly one of "command" or "script"',
+        "scheduledPlugin: " +
+          $tr("plugins.scheduled.taskNeedsOneOf", { index: "0" }),
       );
     });
 
     it("应拒绝空或非字符串 cron", () => {
       expectScheduledPluginThrows(
         [{ cron: "", command: ["echo"] }],
-        "scheduledPlugin: tasks[0].cron must be a non-empty string",
+        "scheduledPlugin: " +
+          $tr("plugins.scheduled.cronRequired", { index: "0" }),
       );
       expectScheduledPluginThrows(
         [
@@ -92,25 +97,29 @@ describe("计划任务插件（scheduled）", () => {
             command: string[];
           },
         ],
-        "scheduledPlugin: tasks[0].cron must be a non-empty string",
+        "scheduledPlugin: " +
+          $tr("plugins.scheduled.cronRequired", { index: "0" }),
       );
     });
 
     it("应拒绝空 command 数组或 command[0] 非法", () => {
       expectScheduledPluginThrows(
         [{ cron: "* * * * *", command: [] }],
-        "scheduledPlugin: tasks[0].command must be a non-empty string array",
+        "scheduledPlugin: " +
+          $tr("plugins.scheduled.commandRequired", { index: "0" }),
       );
       expectScheduledPluginThrows(
         [{ cron: "* * * * *", command: ["", "a"] }],
-        "scheduledPlugin: tasks[0].command[0] must be a non-empty string",
+        "scheduledPlugin: " +
+          $tr("plugins.scheduled.commandExeRequired", { index: "0" }),
       );
     });
 
     it("应拒绝空 script", () => {
       expectScheduledPluginThrows(
         [{ cron: "* * * * *", script: "  " }],
-        "scheduledPlugin: tasks[0].script must be a non-empty string",
+        "scheduledPlugin: " +
+          $tr("plugins.scheduled.scriptRequired", { index: "0" }),
       );
     });
 
@@ -123,7 +132,8 @@ describe("计划任务插件（scheduled）", () => {
             timezone: 1 as unknown as string,
           },
         ],
-        "scheduledPlugin: tasks[0].timezone must be a string when set",
+        "scheduledPlugin: " +
+          $tr("plugins.scheduled.timezoneMustBeString", { index: "0" }),
       );
       expectScheduledPluginThrows(
         [
@@ -133,7 +143,8 @@ describe("计划任务插件（scheduled）", () => {
             cwd: true as unknown as string,
           },
         ],
-        "scheduledPlugin: tasks[0].cwd must be a string when set",
+        "scheduledPlugin: " +
+          $tr("plugins.scheduled.cwdMustBeString", { index: "0" }),
       );
     });
   });
@@ -180,7 +191,11 @@ describe("计划任务插件（scheduled）", () => {
       ]);
 
       plugin.onStart?.(container);
-      expect(infos.some((m) => m.includes("registered 1 cron job(s)"))).toBe(
+      expect(
+        infos.some((m) =>
+          m.includes($tr("plugins.scheduled.registered", { count: "1" }))
+        ),
+      ).toBe(
         true,
       );
 
@@ -213,7 +228,9 @@ describe("计划任务插件（scheduled）", () => {
 
       plugin.onStart?.(container);
       expect(
-        lines.some((m) => m.includes("registered 1 cron job(s)")),
+        lines.some((m) =>
+          m.includes($tr("plugins.scheduled.registered", { count: "1" }))
+        ),
       ).toBe(true);
 
       await plugin.onStop?.(container);

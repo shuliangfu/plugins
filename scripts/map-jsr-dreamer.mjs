@@ -9,7 +9,9 @@ import { mapSpecifier, rewriteSource } from "./map-jsr-dreamer.hooks.mjs";
 /** Bun.Transpiler omits automatic JSX runtime imports; put them back. */
 function withJsxImports(code) {
   const found = new Map();
-  for (const m of code.matchAll(/\b((?:jsxDEV|jsxs|jsx|Fragment)_([a-z0-9]+))\b/g)) {
+  for (
+    const m of code.matchAll(/\b((?:jsxDEV|jsxs|jsx|Fragment)_([a-z0-9]+))\b/g)
+  ) {
     const ident = m[1];
     const base = ident.startsWith("jsxDEV")
       ? "jsxDEV"
@@ -21,7 +23,9 @@ function withJsxImports(code) {
     found.set(ident, base);
   }
   if (found.size === 0) return code;
-  const bindings = [...found].map(([ident, exp]) => `${exp} as ${ident}`).join(", ");
+  const bindings = [...found].map(([ident, exp]) => `${exp} as ${ident}`).join(
+    ", ",
+  );
   return `import { ${bindings} } from "@dreamer/view/jsx-runtime";\n${code}`;
 }
 
@@ -44,10 +48,15 @@ if (globalThis.Bun) {
         const transpiler = new Bun.Transpiler({
           loader: args.path.endsWith(".jsx") ? "jsx" : "tsx",
           tsconfig: {
-            compilerOptions: { jsx: "react-jsx", jsxImportSource: "@dreamer/view" },
+            compilerOptions: {
+              jsx: "react-jsx",
+              jsxImportSource: "@dreamer/view",
+            },
           },
         });
-        const contents = withJsxImports(rewriteSource(await transpiler.transform(text)));
+        const contents = withJsxImports(
+          rewriteSource(await transpiler.transform(text)),
+        );
         return { contents, loader: "js" };
       });
     },

@@ -30,6 +30,7 @@ import type {
   RbacUser,
   Role,
 } from "../types.ts";
+import { $tr } from "../../i18n.ts";
 
 const CACHE_TTL_MS = 60_000;
 
@@ -154,7 +155,8 @@ export class RbacService {
 
   async seed(): Promise<void> {
     const superCode = this.options.seed?.superRole ?? "super-admin";
-    const superName = this.options.seed?.superRoleName ?? "超级管理员";
+    const superName = this.options.seed?.superRoleName ??
+      $tr("plugins.rbac.superAdmin");
     const grant = normalizeRoutePattern(this.options.seed?.grant ?? "/*") ??
       "/*";
     let role = await this.store.getRoleByCode(superCode);
@@ -364,16 +366,28 @@ export class RbacService {
     const base = this.basePath;
     return [{
       key: "rbac",
-      title: "管理员",
+      title: $tr("plugins.rbac.admin"),
       children: [
-        { key: "rbac-assign", title: "权限分配", path: `${base}/assign` },
-        { key: "rbac-roles", title: "角色列表", path: `${base}/roles` },
+        {
+          key: "rbac-assign",
+          title: $tr("plugins.rbac.assignPermissions"),
+          path: `${base}/assign`,
+        },
+        {
+          key: "rbac-roles",
+          title: $tr("plugins.rbac.roleList"),
+          path: `${base}/roles`,
+        },
         {
           key: "rbac-permissions",
-          title: "权限列表",
+          title: $tr("plugins.rbac.permissionList"),
           path: `${base}/permissions`,
         },
-        { key: "rbac-routes", title: "路由列表", path: `${base}/routes` },
+        {
+          key: "rbac-routes",
+          title: $tr("plugins.rbac.routeList"),
+          path: `${base}/routes`,
+        },
       ],
     }];
   }
@@ -407,10 +421,10 @@ export class RbacService {
     },
   ): Promise<Role> {
     const role = await this.store.getRole(roleId);
-    if (!role) throw new Error("role not found");
+    if (!role) throw new Error($tr("plugins.rbac.roleNotFound"));
     const roleIds = unique(child.roleIds ?? role.childRoleIds);
     if (roleIds.includes(roleId) || await this.#roleCycle(roleId, roleIds)) {
-      throw new Error("role children would create a cycle");
+      throw new Error($tr("plugins.rbac.roleChildrenCycle"));
     }
     const permissionIds = unique(
       child.permissionIds ?? role.childPermissionIds,
@@ -420,7 +434,7 @@ export class RbacService {
       this.hasGrantAll(role) && !routes.includes("/*") &&
       (await this.countGrantAllRoles()) <= 1
     ) {
-      throw new Error("cannot remove /* from the last super-admin role");
+      throw new Error($tr("plugins.rbac.cannotRemoveGrantAll"));
     }
     const saved = await this.store.saveRole({
       ...role,
@@ -449,7 +463,7 @@ export class RbacService {
     },
   ): Promise<Permission> {
     const item = await this.store.getPermission(permissionId);
-    if (!item) throw new Error("permission not found");
+    if (!item) throw new Error($tr("plugins.rbac.permissionNotFound"));
     const permissionIds = unique(
       child.permissionIds ?? item.childPermissionIds,
     );
@@ -457,7 +471,7 @@ export class RbacService {
       permissionIds.includes(permissionId) ||
       await this.#permissionCycle(permissionId, permissionIds)
     ) {
-      throw new Error("permission children would create a cycle");
+      throw new Error($tr("plugins.rbac.permissionChildrenCycle"));
     }
     const saved = await this.store.savePermission({
       ...item,
@@ -477,23 +491,29 @@ export class RbacService {
   async saveRole(role: Role): Promise<Role> {
     const code = role.code.trim();
     const name = role.name.trim();
-    if (!code) throw new RbacFieldError("code", "请填写标识");
-    if (!name) throw new RbacFieldError("name", "请填写名称");
+    if (!code) {
+      throw new RbacFieldError("code", $tr("plugins.rbac.codeRequired"));
+    }
+    if (!name) {
+      throw new RbacFieldError("name", $tr("plugins.rbac.nameRequired"));
+    }
     role = { ...role, code, name };
     const byCode = await this.store.getRoleByCode(code);
     if (byCode && byCode.id !== role.id) {
-      throw new RbacFieldError("code", "标识已存在");
+      throw new RbacFieldError("code", $tr("plugins.rbac.codeExists"));
     }
     const byName = (await this.store.listRoles()).find((item) =>
       sameName(item.name, name) && item.id !== role.id
     );
-    if (byName) throw new RbacFieldError("name", "名称已存在");
+    if (byName) {
+      throw new RbacFieldError("name", $tr("plugins.rbac.nameExists"));
+    }
     const current = await this.store.getRole(role.id);
     if (
       current && this.hasGrantAll(current) && !this.hasGrantAll(role) &&
       (await this.countGrantAllRoles()) <= 1
     ) {
-      throw new Error("cannot remove /* from the last super-admin role");
+      throw new Error($tr("plugins.rbac.cannotRemoveGrantAll"));
     }
     const saved = await this.store.saveRole(role);
     this.invalidate();
@@ -502,12 +522,16 @@ export class RbacService {
 
   async savePermission(permission: Permission): Promise<Permission> {
     const name = permission.name.trim();
-    if (!name) throw new RbacFieldError("name", "请填写名称");
+    if (!name) {
+      throw new RbacFieldError("name", $tr("plugins.rbac.nameRequired"));
+    }
     permission = { ...permission, name };
     const byName = (await this.store.listPermissions()).find((item) =>
       sameName(item.name, name) && item.id !== permission.id
     );
-    if (byName) throw new RbacFieldError("name", "名称已存在");
+    if (byName) {
+      throw new RbacFieldError("name", $tr("plugins.rbac.nameExists"));
+    }
     const saved = await this.store.savePermission(permission);
     this.invalidate();
     return saved;

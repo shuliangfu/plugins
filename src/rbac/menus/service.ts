@@ -14,18 +14,19 @@ import type {
   MenuStore,
   SeedMenu,
 } from "./types.ts";
+import { $tr, getPluginsLocale } from "../../i18n.ts";
 
 const STATUS: MenuStatus[] = ["active", "disabled"];
 const KEY_RE = /^[a-z][a-z0-9_.-]{0,63}$/;
 const PAGE_SIZES = [10, 20, 30, 40, 50, 100];
 const EXPORT_LIMIT = 50000;
 
-const MESSAGES: Record<string, string> = {
-  invalid: "填写内容不对",
-  menuExists: "菜单标识已存在",
-  notFound: "菜单不存在",
-  onlyTwoLevels: "菜单最多两级",
-  hasChildren: "请先删除下级菜单",
+const MESSAGES: Record<string, () => string> = {
+  invalid: () => $tr("plugins.rbac.invalid"),
+  menuExists: () => $tr("plugins.rbac.menuExists"),
+  notFound: () => $tr("plugins.rbac.menuNotFound"),
+  onlyTwoLevels: () => $tr("plugins.rbac.onlyTwoLevels"),
+  hasChildren: () => $tr("plugins.rbac.hasChildren"),
 };
 
 export interface MenuServiceOptions {
@@ -88,7 +89,7 @@ function fail(error: string, fields?: string[]): MenuFail {
   return {
     ok: false,
     error,
-    message: MESSAGES[error] ?? error,
+    message: MESSAGES[error]?.() ?? error,
     ...(fields ? { fields } : {}),
   };
 }
@@ -257,7 +258,7 @@ export class MenuManager {
 
   async listMenuRows(
     q: MenuListQuery,
-    locale = "zh-CN",
+    locale: string = getPluginsLocale(),
   ): Promise<{ rows: MenuRow[]; total: number }> {
     const all = await this.store.listMenus();
     const byKey = new Map(all.map((m) => [m.key, m]));
@@ -314,7 +315,7 @@ export class MenuManager {
   }
 
   async listParentOptions(
-    locale = "zh-CN",
+    locale: string = getPluginsLocale(),
   ): Promise<{ value: string; label: string }[]> {
     const all = await this.store.listMenus();
     return all
@@ -327,7 +328,7 @@ export class MenuManager {
 
   async getMenuByKey(
     key: string,
-    locale = "zh-CN",
+    locale: string = getPluginsLocale(),
   ): Promise<MenuRow | null> {
     const id = key.trim();
     if (!id) return null;

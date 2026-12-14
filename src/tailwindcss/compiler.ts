@@ -9,6 +9,12 @@
 import postcss from "postcss";
 import tailwindPlugin from "@tailwindcss/postcss";
 import { basename, cwd, exists, readTextFile } from "@dreamer/runtime-adapter";
+import { $tr } from "../i18n.ts";
+import {
+  type PluginLogSink,
+  resolvePluginLogger,
+} from "../internal/plugin-logger.ts";
+import type { ServiceContainer } from "@dreamer/service";
 
 /**
  * TailwindCSS 编译选项
@@ -54,6 +60,13 @@ export class TailwindCompiler {
   private options: TailwindCompileOptions;
   /** 编译结果缓存 */
   private cachedResult: CSSCompileResult | null = null;
+  /** 日志输出：默认 @dreamer/logger 默认实例，插件 onInit 后换成容器内 logger */
+  private log: PluginLogSink = resolvePluginLogger();
+
+  /** 由插件设置日志输出（容器内 logger） */
+  setLogger(container: ServiceContainer): void {
+    this.log = resolvePluginLogger(container);
+  }
 
   /**
    * 创建 TailwindCSS 编译器实例
@@ -74,7 +87,9 @@ export class TailwindCompiler {
 
     // 检查入口文件是否存在
     if (!(await exists(cssEntry))) {
-      console.warn(`[TailwindCSS] CSS 入口文件不存在: ${cssEntry}`);
+      this.log.warn(
+        $tr("plugins.tailwindcss.entryMissing", { path: cssEntry }),
+      );
       return { css: "" };
     }
 
@@ -135,7 +150,11 @@ export class TailwindCompiler {
 
       return result;
     } catch (error) {
-      console.error("[TailwindCSS] 编译失败:", error);
+      this.log.error(
+        $tr("plugins.tailwindcss.compileFailed", { error: String(error) }),
+        undefined,
+        error,
+      );
       // 返回空字符串，避免阻塞渲染
       return { css: "" };
     }
@@ -188,7 +207,11 @@ export class TailwindCompiler {
 
       return result.css;
     } catch (error) {
-      console.error("[TailwindCSS] PostCSS 处理失败:", error);
+      this.log.error(
+        $tr("plugins.tailwindcss.postcssFailed", { error: String(error) }),
+        undefined,
+        error,
+      );
       throw error;
     }
   }

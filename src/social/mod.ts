@@ -16,7 +16,7 @@
 
 import type { Plugin, RequestContext } from "@dreamer/plugin";
 import type { ServiceContainer } from "@dreamer/service";
-import { $tr } from "../i18n.ts";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 /**
  * 社交平台类型
@@ -308,6 +308,7 @@ export function socialPlugin(options: SocialPluginOptions = {}): Plugin {
      * 注册社交服务到容器
      */
     onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       // 注册社交配置服务
       container.registerSingleton("socialConfig", () => ({
         siteUrl,
@@ -389,9 +390,10 @@ export function socialPlugin(options: SocialPluginOptions = {}): Plugin {
           : null;
         if (logger) {
           logger.info(
-            `社交分享插件已初始化: platforms=${platforms.join(", ")}, oauth=${
-              Object.keys(oauth).join(", ") || "none"
-            }`,
+            $tr("plugins.social.initialized", {
+              platforms: platforms.join(", "),
+              oauth: Object.keys(oauth).join(", ") || "none",
+            }),
           );
         }
       }
@@ -445,7 +447,9 @@ export function socialPlugin(options: SocialPluginOptions = {}): Plugin {
               ? container.get<{ info: (msg: string) => void }>("logger")
               : null;
             if (logger) {
-              logger.info(`OAuth 登录发起: provider=${provider}`);
+              logger.info(
+                $tr("plugins.social.oauthLoginStarted", { provider }),
+              );
             }
           }
 
@@ -527,7 +531,10 @@ export function socialPlugin(options: SocialPluginOptions = {}): Plugin {
               : null;
             if (logger) {
               logger.info(
-                `OAuth 登录成功: provider=${provider}, user=${user.id}`,
+                $tr("plugins.social.oauthLoginSuccess", {
+                  provider,
+                  user: user.id,
+                }),
               );
             }
           }

@@ -5,6 +5,7 @@
  */
 import type { ServiceContainer } from "@dreamer/service";
 import type { RbacService } from "./service.ts";
+import { $tr } from "../../i18n.ts";
 
 export const RBAC_SERVICE = "RbacService";
 const RBAC_SERVICE_ALIAS = "rbac";
@@ -16,7 +17,7 @@ let boot:
 export function getRbacService(container: ServiceContainer): RbacService {
   const service = getRbacServiceOrNull(container);
   if (!service) {
-    throw new Error("rbacPlugin is not initialized");
+    throw new Error($tr("plugins.rbac.notInitialized"));
   }
   return service;
 }
@@ -57,6 +58,6 @@ export async function ensureRbacReady(
 ): Promise<RbacService> {
   const existing = getRbacServiceOrNull(container);
   if (existing) return existing;
-  if (!boot) throw new Error("rbacPlugin is not initialized");
+  if (!boot) throw new Error($tr("plugins.rbac.notInitialized"));
   return await boot(container);
 }

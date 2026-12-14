@@ -3,10 +3,11 @@
  */
 import { normalizePath } from "./service/route-pattern.ts";
 import type { RbacGetUser, RbacPluginOptions } from "./types.ts";
+import { $tr } from "../i18n.ts";
 
 export function resolveRbacGetUser(options: RbacPluginOptions): RbacGetUser {
   const getUser = options.hooks?.getUser ?? options.getUser;
-  if (!getUser) throw new Error("rbacPlugin requires hooks.getUser");
+  if (!getUser) throw new Error($tr("plugins.rbac.requiresGetUser"));
   return getUser;
 }
 

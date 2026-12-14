@@ -30,8 +30,7 @@
   `https://jsr.io/...` 地址。新增的导出键为：
   `./src/rbac/routes/roles/index.tsx`、
   `./src/rbac/routes/permissions/index.tsx`、
-  `./src/rbac/routes/assign/index.tsx`、
-  `./src/rbac/routes/routes/index.tsx`、
+  `./src/rbac/routes/assign/index.tsx`、 `./src/rbac/routes/routes/index.tsx`、
   `./src/rbac/routes/menus/index.tsx`。
 
 ### 变更

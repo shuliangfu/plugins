@@ -21,12 +21,17 @@ import {
   type ListQuerySource,
   paginateItems,
 } from "../../list-query.ts";
+import { metadataLocale, pageLocaleFrom, pageTr } from "../page-i18n.ts";
+import { getPluginsLocale } from "../../../i18n.ts";
 
 /** Route metadata used to generate <title> / <meta>. */
-export const metadata = {
-  title: "角色列表",
-  description: "Role list",
-};
+export function metadata(ctx?: unknown) {
+  const locale = metadataLocale(ctx);
+  return {
+    title: pageTr(locale, "plugins.rbac.page.rolesTitle"),
+    description: pageTr(locale, "plugins.rbac.page.rolesTitle"),
+  };
+}
 
 type RoleRow = {
   id: string;
@@ -46,13 +51,16 @@ export default function RolesPage(
   props: RbacPanelProps & { data?: RbacListPageData } = {},
 ): JSXRenderable {
   const canManage = useCanManage(props);
+  const locale = pageLocaleFrom(props.data);
+  const t = (key: string, params?: Record<string, string | number>) =>
+    pageTr(locale, `plugins.rbac.page.${key}`, params);
   const columns: Column[] = [
     { type: "selection" },
-    { prop: "name", label: "名称" },
-    { prop: "code", label: "标识" },
+    { prop: "name", label: t("name") },
+    { prop: "code", label: t("key") },
     {
       prop: "description",
-      label: "说明",
+      label: t("description"),
       align: "left",
       headerAlign: "center",
       formatter: (row) => asRole(row).description || "—",
@@ -68,7 +76,7 @@ export default function RolesPage(
   ];
   return (
     <DataPanel
-      title="角色列表"
+      title={t("rolesTitle")}
       panelKey="rbac-roles"
       baseRoute={props.baseRoute ?? "/api"}
       apiMode={props.apiMode === "restful" ? "restful" : "action"}
@@ -76,30 +84,41 @@ export default function RolesPage(
       rowKey="id"
       columns={columns}
       search={{
-        props: [{ prop: "q", label: "名称", placeholder: "名称或标识" }],
+        props: [{ prop: "q", label: t("name"), placeholder: t("nameOrCode") }],
       }}
       form={{
         props: [
           {
             prop: "code",
-            label: "标识",
+            label: t("key"),
             required: true,
             createOnly: true,
-            rules: [{ required: true, message: "请填写标识" }],
+            rules: [{
+              required: true,
+              message: pageTr(locale, "plugins.rbac.codeRequired"),
+            }],
           },
           {
             prop: "name",
-            label: "名称",
+            label: t("name"),
             required: true,
-            rules: [{ required: true, message: "请填写名称" }],
+            rules: [{
+              required: true,
+              message: pageTr(locale, "plugins.rbac.nameRequired"),
+            }],
           },
-          { prop: "description", label: "说明", type: "textarea" as const },
+          {
+            prop: "description",
+            label: t("description"),
+            type: "textarea" as const,
+          },
         ],
       }}
       {...({ openViewAfterCreate: true } as object)}
       view={{
         modal: { fullscreenable: true },
-        title: (row: Row) => `角色 · ${String(row.name ?? "")}`,
+        title: (row: Row) =>
+          t("roleViewTitle", { name: String(row.name ?? "") }),
         actions: {
           edit: { show: () => canManage.value },
           remove: false,
@@ -114,9 +133,9 @@ export default function RolesPage(
                 column={1}
                 size="sm"
                 rows={[
-                  { label: "名称", children: row.name },
-                  { label: "标识", children: row.code },
-                  { label: "说明", children: row.description || "—" },
+                  { label: t("name"), children: row.name },
+                  { label: t("key"), children: row.code },
+                  { label: t("description"), children: row.description || "—" },
                 ]}
               />
               {row.id
@@ -126,6 +145,7 @@ export default function RolesPage(
                     id={row.id}
                     canManage={canManage}
                     catalog={ctx.row}
+                    locale={locale}
                   />
                 )
                 : null}
@@ -133,16 +153,8 @@ export default function RolesPage(
           );
         },
       }}
+      locale={locale}
       autoActions={false}
-      caps={{
-        import: false,
-        print: false,
-        columns: false,
-        density: false,
-        fullscreen: false,
-        copy: false,
-        remove: false,
-      }}
       toolbar={{
         create: { show: () => canManage.value },
         search: true,
@@ -167,9 +179,10 @@ export default function RolesPage(
 export async function load(
   ctx: ListQuerySource & { container: ServiceContainer },
 ) {
-  return paginateItems(
+  const page = paginateItems(
     await listRoleRows(getRbacService(ctx.container)),
     listQueryFrom(ctx),
     (item) => [item.code, item.name, item.description ?? ""],
   );
+  return { ...page, locale: getPluginsLocale() };
 }

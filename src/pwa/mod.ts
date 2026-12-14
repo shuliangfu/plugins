@@ -16,6 +16,7 @@
 
 import type { Plugin, RequestContext } from "@dreamer/plugin";
 import type { ServiceContainer } from "@dreamer/service";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 /**
  * PWA 插件配置选项
@@ -155,6 +156,7 @@ export function pwaPlugin(options: PWAPluginOptions = {}): Plugin {
      * 注册 PWA 服务到容器
      */
     onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       // 注册 PWA 配置服务
       container.registerSingleton("pwaConfig", () => ({
         name,
@@ -208,12 +210,12 @@ export function pwaPlugin(options: PWAPluginOptions = {}): Plugin {
         ? container.get<{ info: (msg: string) => void }>("logger")
         : null;
       if (logger) {
-        logger.info("PWA 插件已初始化");
+        logger.info($tr("plugins.pwa.initialized"));
         if (offlineSupport) {
           logger.info(`Service Worker: ${swPath} (scope: ${swScope})`);
         }
         if (pushNotifications) {
-          logger.info("推送通知已启用");
+          logger.info($tr("plugins.pwa.pushEnabled"));
         }
       }
     },
@@ -282,10 +284,8 @@ export function pwaPlugin(options: PWAPluginOptions = {}): Plugin {
         window.addEventListener('load', function() {
           navigator.serviceWorker.register('${swPath}', {
             scope: '${swScope}'
-          }).then(function(registration) {
-            console.log('Service Worker registered:', registration.scope);
-          }).catch(function(error) {
-            console.log('Service Worker registration failed:', error);
+          }).catch(function() {
+            /* registration failed: nothing to log from the page */
           });
         });
       }
@@ -312,9 +312,9 @@ export function pwaPlugin(options: PWAPluginOptions = {}): Plugin {
           : null;
         if (logger) {
           logger.info(
-            `PWA 标签注入失败: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
+            $tr("plugins.pwa.tagInjectFailed", {
+              error: error instanceof Error ? error.message : String(error),
+            }),
           );
         }
       }

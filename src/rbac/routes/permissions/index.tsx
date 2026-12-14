@@ -21,12 +21,17 @@ import {
   type ListQuerySource,
   paginateItems,
 } from "../../list-query.ts";
+import { metadataLocale, pageLocaleFrom, pageTr } from "../page-i18n.ts";
+import { getPluginsLocale } from "../../../i18n.ts";
 
 /** Route metadata used to generate <title> / <meta>. */
-export const metadata = {
-  title: "权限列表",
-  description: "Permission list",
-};
+export function metadata(ctx?: unknown) {
+  const locale = metadataLocale(ctx);
+  return {
+    title: pageTr(locale, "plugins.rbac.page.permissionsTitle"),
+    description: pageTr(locale, "plugins.rbac.page.permissionsTitle"),
+  };
+}
 
 type PermRow = {
   id: string;
@@ -43,13 +48,16 @@ export default function PermissionsPage(
   props: RbacPanelProps & { data?: RbacListPageData } = {},
 ): JSXRenderable {
   const canManage = useCanManage(props);
+  const locale = pageLocaleFrom(props.data);
+  const t = (key: string, params?: Record<string, string | number>) =>
+    pageTr(locale, `plugins.rbac.page.${key}`, params);
   const columns: Column[] = [
     { type: "selection" },
     { type: "index" },
-    { prop: "name", label: "名称", align: "left", headerAlign: "center" },
+    { prop: "name", label: t("name"), align: "left", headerAlign: "center" },
     {
       prop: "description",
-      label: "说明",
+      label: t("description"),
       formatter: (row) => asPerm(row).description || "—",
     },
     {
@@ -63,7 +71,7 @@ export default function PermissionsPage(
   ];
   return (
     <DataPanel
-      title="权限列表"
+      title={t("permissionsTitle")}
       panelKey="rbac-permissions"
       baseRoute={props.baseRoute ?? "/api"}
       apiMode={props.apiMode === "restful" ? "restful" : "action"}
@@ -71,23 +79,35 @@ export default function PermissionsPage(
       rowKey="id"
       columns={columns}
       search={{
-        props: [{ prop: "q", label: "名称", placeholder: "名称或说明" }],
+        props: [{
+          prop: "q",
+          label: t("name"),
+          placeholder: t("nameOrDescription"),
+        }],
       }}
       form={{
         props: [
           {
             prop: "name",
-            label: "名称",
+            label: t("name"),
             required: true,
-            rules: [{ required: true, message: "请填写名称" }],
+            rules: [{
+              required: true,
+              message: pageTr(locale, "plugins.rbac.nameRequired"),
+            }],
           },
-          { prop: "description", label: "说明", type: "textarea" as const },
+          {
+            prop: "description",
+            label: t("description"),
+            type: "textarea" as const,
+          },
         ],
       }}
       {...({ openViewAfterCreate: true } as object)}
       view={{
         modal: { fullscreenable: true },
-        title: (row: Row) => `权限 · ${String(row.name ?? "")}`,
+        title: (row: Row) =>
+          t("permissionViewTitle", { name: String(row.name ?? "") }),
         actions: {
           edit: { show: () => canManage.value },
           remove: false,
@@ -102,8 +122,8 @@ export default function PermissionsPage(
                 column={1}
                 size="sm"
                 rows={[
-                  { label: "名称", children: row.name },
-                  { label: "说明", children: row.description || "—" },
+                  { label: t("name"), children: row.name },
+                  { label: t("description"), children: row.description || "—" },
                 ]}
               />
               {row.id
@@ -116,6 +136,7 @@ export default function PermissionsPage(
                     canManage={canManage}
                     catalog={ctx.row}
                     includeRoles={false}
+                    locale={locale}
                   />
                 )
                 : null}
@@ -123,16 +144,8 @@ export default function PermissionsPage(
           );
         },
       }}
+      locale={locale}
       autoActions={false}
-      caps={{
-        import: false,
-        print: false,
-        columns: false,
-        density: false,
-        fullscreen: false,
-        copy: false,
-        remove: false,
-      }}
       toolbar={{
         create: { show: () => canManage.value },
         search: true,
@@ -157,9 +170,10 @@ export default function PermissionsPage(
 export async function load(
   ctx: ListQuerySource & { container: ServiceContainer },
 ) {
-  return paginateItems(
+  const page = paginateItems(
     await listPermissionRows(getRbacService(ctx.container)),
     listQueryFrom(ctx),
     (item) => [item.name, item.description ?? ""],
   );
+  return { ...page, locale: getPluginsLocale() };
 }

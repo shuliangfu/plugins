@@ -5,6 +5,7 @@
  */
 import { createSignal, onMount, type Signal } from "@dreamer/view";
 import { Skeleton, Tabs, Transfer } from "@dreamer/ui-view";
+import { type PageLocale, pageTr } from "./page-i18n.ts";
 
 interface Catalog {
   roleIds?: string[];
@@ -103,6 +104,7 @@ export function sourceFrom(
   data: Catalog,
   id: string,
   includeRoles: boolean,
+  locale: PageLocale = "zh-CN",
 ): Array<{ key: string; title: string; group: string }> {
   const roles = namedEntries(data.catalogRoles ?? data.roles);
   const permissions = namedEntries(data.catalogPermissions ?? data.permissions);
@@ -111,18 +113,18 @@ export function sourceFrom(
       ? roles.filter((role) => role.id !== id).map((role) => ({
         key: `role:${role.id}`,
         title: role.name,
-        group: "角色",
+        group: pageTr(locale, "plugins.rbac.page.groupRole"),
       }))
       : []),
     ...permissions.filter((item) => item.id !== id).map((item) => ({
       key: `permission:${item.id}`,
       title: item.name,
-      group: "权限",
+      group: pageTr(locale, "plugins.rbac.page.groupPermission"),
     })),
     ...routeEntries(data.managedRoutes).map((row) => ({
       key: `route:${row.path}`,
       title: row.path,
-      group: "路由",
+      group: pageTr(locale, "plugins.rbac.page.groupRoute"),
     })),
   ];
 }
@@ -172,7 +174,11 @@ export function GrantTransfer(props: {
   catalog?: Catalog;
   /** Official Skeleton while the children catalog is loading. Assignment stays compact. */
   skeleton?: boolean;
+  /** Page locale from the parent page's load data. */
+  locale?: PageLocale;
 }) {
+  const locale = props.locale ?? "zh-CN";
+  const t = (key: string) => pageTr(locale, `plugins.rbac.page.${key}`);
   const includeRoles = props.includeRoles !== false;
   const seeded = hasCatalog(props.catalog);
   const loading = createSignal(!seeded);
@@ -241,17 +247,19 @@ export function GrantTransfer(props: {
     const deny = kind === "deny";
     const placeholder = props.skeleton
       ? <TransferSkeleton />
-      : <p class="py-6 text-center text-sm opacity-70">加载中…</p>;
+      : <p class="py-6 text-center text-sm opacity-70">{t("loading")}</p>;
     return () =>
       loading.value ? placeholder : (
         <Transfer
-          dataSource={sourceFrom(catalog.value, props.id, includeRoles)}
+          dataSource={sourceFrom(catalog.value, props.id, includeRoles, locale)}
           targetKeys={targetKeys}
           showSearch
-          titles={deny ? ["可选", "已排除"] : ["可选", "已分配"]}
+          titles={deny
+            ? [t("available"), t("excluded")]
+            : [t("available"), t("assigned")]}
           searchPlaceholder={deny
-            ? ["搜索可排除", "搜索已排除"]
-            : ["搜索可分配", "搜索已分配"]}
+            ? [t("searchExcludable"), t("searchExcluded")]
+            : [t("searchAssignable"), t("searchAssigned")]}
           disabled={!canWrite(props.canManage) || busy.value}
           listStyle={{ height: TRANSFER_HEIGHT }}
           onChange={(next: string[]) => {
@@ -269,12 +277,12 @@ export function GrantTransfer(props: {
       items={[
         {
           key: "allow",
-          label: "分配权限",
+          label: t("assignTab"),
           children: pane("allow", allowTarget),
         },
         {
           key: "deny",
-          label: "排除权限",
+          label: t("excludeTab"),
           children: pane("deny", denyTarget),
         },
       ]}
@@ -289,6 +297,7 @@ export function ChildrenTransfer(props: {
   canManage?: boolean | { value: boolean };
   includeRoles?: boolean;
   catalog?: Catalog;
+  locale?: PageLocale;
 }) {
   return (
     <GrantTransfer
@@ -298,6 +307,7 @@ export function ChildrenTransfer(props: {
       canManage={props.canManage}
       includeRoles={props.includeRoles}
       catalog={props.catalog}
+      locale={props.locale}
       skeleton
     />
   );
@@ -309,6 +319,7 @@ export function AssignTransfer(props: {
   id: string;
   canManage?: boolean | { value: boolean };
   catalog?: Catalog;
+  locale?: PageLocale;
 }) {
   return (
     <GrantTransfer
@@ -317,6 +328,7 @@ export function AssignTransfer(props: {
       saveUrl={`${props.api}/update`}
       canManage={props.canManage}
       catalog={props.catalog}
+      locale={props.locale}
     />
   );
 }

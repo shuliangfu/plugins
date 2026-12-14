@@ -32,7 +32,7 @@ import {
 } from "@dreamer/runtime-adapter";
 import type { ServiceContainer } from "@dreamer/service";
 import { isRuntimeEnvDev } from "../internal/runtime-env.ts";
-import { $tr } from "../i18n.ts";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 /**
  * 静态目录配置
@@ -380,6 +380,7 @@ export function staticPlugin(options: StaticPluginOptions = {}): Plugin {
      * 注册静态文件服务到容器
      */
     onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       // 注册静态文件配置服务
       container.registerSingleton("staticConfig", () => ({
         statics: staticDirs,
@@ -429,7 +430,7 @@ export function staticPlugin(options: StaticPluginOptions = {}): Plugin {
           const dirsInfo = staticDirs
             .map((d) => `${d.root} -> ${d.prefix}`)
             .join(", ");
-          logger.info(`静态文件插件已初始化: statics=[${dirsInfo}]`);
+          logger.info($tr("plugins.static.initialized", { dirs: dirsInfo }));
         }
       }
     },
@@ -515,7 +516,9 @@ export function staticPlugin(options: StaticPluginOptions = {}): Plugin {
                     ? container.get<{ info: (msg: string) => void }>("logger")
                     : null;
                   if (logger) {
-                    logger.info(`SPA route: ${path} -> ${indexFile}`);
+                    logger.info(
+                      $tr("plugins.static.spaRoute", { path, indexFile }),
+                    );
                   }
                 }
                 return;
@@ -689,7 +692,11 @@ ${
               : null;
             if (logger) {
               logger.info(
-                `静态文件: ${path} -> ${filePath} (${content.length} bytes)`,
+                $tr("plugins.static.served", {
+                  path,
+                  filePath,
+                  bytes: String(content.length),
+                }),
               );
             }
           }
@@ -704,9 +711,10 @@ ${
               : null;
             if (logger) {
               logger.info(
-                `静态文件读取失败: ${filePath} | ${
-                  error instanceof Error ? error.message : String(error)
-                }`,
+                $tr("plugins.static.readFailed", {
+                  filePath,
+                  error: error instanceof Error ? error.message : String(error),
+                }),
               );
             }
           }

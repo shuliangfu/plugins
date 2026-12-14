@@ -11,12 +11,17 @@ import { useCanManage } from "../use-can-manage.ts";
 import type { ServiceContainer } from "@dreamer/service";
 import { getRbacService } from "../../service/runtime.ts";
 import { listRouteTransfer } from "../../api/mod.ts";
+import { metadataLocale, pageLocaleFrom, pageTr } from "../page-i18n.ts";
+import { getPluginsLocale } from "../../../i18n.ts";
 
 /** Route metadata used to generate <title> / <meta>. */
-export const metadata = {
-  title: "路由列表",
-  description: "Route list",
-};
+export function metadata(ctx?: unknown) {
+  const locale = metadataLocale(ctx);
+  return {
+    title: pageTr(locale, "plugins.rbac.page.routesTitle"),
+    description: pageTr(locale, "plugins.rbac.page.routesTitle"),
+  };
+}
 
 type RouteOption = { key: string; title: string; source?: string };
 
@@ -42,6 +47,8 @@ export default function RoutesPage(
   props: RbacPanelProps & { data?: RoutesPageData } = {},
 ): JSXRenderable {
   const canManage = useCanManage(props);
+  const locale = pageLocaleFrom(props.data);
+  const t = (key: string) => pageTr(locale, `plugins.rbac.page.${key}`);
   const api = `${resolveRbacApi(props.baseRoute)}/routes`;
   const initial = props.data ?? {};
   const loading = createSignal(false);
@@ -68,7 +75,7 @@ export default function RoutesPage(
       error?: string;
     };
     if (!res.ok || body.ok === false) {
-      message.error(body.error || "加载路由失败");
+      message.error(body.error || t("loadRoutesFailed"));
       return null;
     }
     return body;
@@ -87,7 +94,7 @@ export default function RoutesPage(
       );
       if (data) applyTransfer(data);
     } catch {
-      message.error("加载路由失败");
+      message.error(t("loadRoutesFailed"));
     } finally {
       loading.value = false;
     }
@@ -123,7 +130,7 @@ export default function RoutesPage(
       }
       applyTransfer(data);
     } catch {
-      message.error("保存失败");
+      message.error(t("saveFailed"));
       targetKeys.value = [...originalManaged.value];
     } finally {
       busy.value = false;
@@ -134,13 +141,13 @@ export default function RoutesPage(
     if (!canManage.value || busy.value) return;
     const paths = parseNewRoutes(newRoute.value);
     if (!paths.length) {
-      message.error("路由格式不正确");
+      message.error(t("invalidRoute"));
       return;
     }
     const already = new Set(originalManaged.value);
     const add = paths.filter((p) => !already.has(p));
     if (!add.length) {
-      message.error("该路由已在右侧");
+      message.error(t("routeAlreadyManaged"));
       return;
     }
     busy.value = true;
@@ -157,14 +164,14 @@ export default function RoutesPage(
         }),
       );
       if (!data) {
-        message.error("添加失败");
+        message.error(t("addFailed"));
         return;
       }
       newRoute.value = "";
-      message.success("已保存");
+      message.success(t("saved"));
       applyTransfer(data);
     } catch {
-      message.error("添加失败");
+      message.error(t("addFailed"));
     } finally {
       busy.value = false;
     }
@@ -174,7 +181,8 @@ export default function RoutesPage(
 
   return (
     <DataView
-      title="路由列表"
+      title={t("routesTitle")}
+      locale={locale}
       panelKey="rbac-routes"
       toolbar={false}
       class={props.class}
@@ -198,7 +206,7 @@ export default function RoutesPage(
               onInput={(e: Event) =>
                 newRoute.value =
                   (e.target as unknown as { value: string }).value}
-              placeholder="新路由"
+              placeholder={t("newRoute")}
               allowClear
               disabled={!canManage.value}
             />
@@ -209,7 +217,7 @@ export default function RoutesPage(
             loading={busy.value}
             disabled={!canManage.value}
           >
-            添加
+            {t("add")}
           </Button>
           <Button
             type="button"
@@ -219,15 +227,15 @@ export default function RoutesPage(
               void refreshTransfer();
             }}
           >
-            刷新
+            {t("refresh")}
           </Button>
         </form>
         <p class="text-xs text-slate-500 dark:text-slate-400">
-          左侧是扫描到、尚未纳入管理的路由；添加到右侧后，才能绑定到角色或权限。
+          {t("routesHint")}
         </p>
         {() =>
           loading.value
-            ? <p class="py-8 text-center text-sm opacity-70">加载中…</p>
+            ? <p class="py-8 text-center text-sm opacity-70">{t("loading")}</p>
             : (
               <div data-routes-transfer>
                 <Transfer
@@ -239,8 +247,8 @@ export default function RoutesPage(
                   }))}
                   targetKeys={targetKeys}
                   showSearch
-                  titles={["待添加", "已管理"]}
-                  searchPlaceholder={["搜索待添加", "搜索已管理"]}
+                  titles={[t("pending"), t("managed")]}
+                  searchPlaceholder={[t("searchPending"), t("searchManaged")]}
                   listStyle={{
                     height: "calc(100vh - 550px)",
                   }}
@@ -259,5 +267,8 @@ export default function RoutesPage(
 export async function load(
   ctx: { container: ServiceContainer },
 ) {
-  return await listRouteTransfer(getRbacService(ctx.container));
+  return {
+    ...await listRouteTransfer(getRbacService(ctx.container)),
+    locale: getPluginsLocale(),
+  };
 }

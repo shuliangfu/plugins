@@ -17,6 +17,8 @@
 import type { Plugin, RequestContext } from "@dreamer/plugin";
 import type { ServiceContainer } from "@dreamer/service";
 import { isRuntimeEnvDev } from "../internal/runtime-env.ts";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
+import { resolvePluginLogger } from "../internal/plugin-logger.ts";
 
 /**
  * Analytics 插件配置选项
@@ -139,6 +141,7 @@ export function analyticsPlugin(
      * 注册 Analytics 服务到容器
      */
     onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       // 注册 Analytics 配置服务
       container.registerSingleton("analyticsConfig", () => ({
         gaId,
@@ -153,6 +156,9 @@ export function analyticsPlugin(
         otherServices,
       }));
 
+      // debug 日志统一走 logger：优先容器内 logger，否则 @dreamer/logger 默认实例
+      const debugLogger = resolvePluginLogger(container);
+
       // 注册 Analytics 服务
       container.registerSingleton("analyticsService", () => ({
         /**
@@ -160,7 +166,10 @@ export function analyticsPlugin(
          */
         trackPageview: (path: string, title?: string) => {
           if (debug) {
-            console.log("[Analytics] Pageview:", path, title);
+            debugLogger.info($tr("plugins.analytics.debugPageview"), {
+              path,
+              title,
+            });
           }
         },
         /**
@@ -173,7 +182,12 @@ export function analyticsPlugin(
           value?: number,
         ) => {
           if (debug) {
-            console.log("[Analytics] Event:", name, category, label, value);
+            debugLogger.info($tr("plugins.analytics.debugEvent"), {
+              name,
+              category,
+              label,
+              value,
+            });
           }
         },
         /**
@@ -181,7 +195,10 @@ export function analyticsPlugin(
          */
         trackPerformance: (metrics: Record<string, number>) => {
           if (debug) {
-            console.log("[Analytics] Performance:", metrics);
+            debugLogger.info(
+              $tr("plugins.analytics.debugPerformance"),
+              metrics,
+            );
           }
         },
         /**
@@ -192,7 +209,10 @@ export function analyticsPlugin(
           data?: Record<string, unknown>,
         ) => {
           if (debug) {
-            console.log("[Analytics] User Behavior:", action, data);
+            debugLogger.info($tr("plugins.analytics.debugUserBehavior"), {
+              action,
+              data,
+            });
           }
         },
       }));
@@ -202,13 +222,15 @@ export function analyticsPlugin(
         ? container.get<{ info: (msg: string) => void }>("logger")
         : null;
       if (logger) {
-        logger.info("Analytics 插件已初始化");
+        logger.info($tr("plugins.analytics.initialized"));
         if (gaId || ga4Id) {
           logger.info(`Google Analytics: ${gaId || ga4Id}`);
         }
         if (otherServices.length > 0) {
           logger.info(
-            `其他分析服务: ${otherServices.map((s) => s.name).join(", ")}`,
+            $tr("plugins.analytics.otherServices", {
+              services: otherServices.map((s) => s.name).join(", "),
+            }),
           );
         }
       }
@@ -343,9 +365,9 @@ export function analyticsPlugin(
           : null;
         if (logger) {
           logger.info(
-            `Analytics 脚本注入失败: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
+            $tr("plugins.analytics.injectFailed", {
+              error: error instanceof Error ? error.message : String(error),
+            }),
           );
         }
       }

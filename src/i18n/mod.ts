@@ -24,6 +24,12 @@ import {
   type I18nService,
   type TranslationData,
 } from "@dreamer/i18n";
+import {
+  $tr,
+  applyPluginsLocaleFromContainer,
+  DEFAULT_LOCALE,
+  resolvePluginsLocale,
+} from "../i18n.ts";
 
 // 从 @dreamer/i18n 重新导出类型和工具函数
 export type {
@@ -54,7 +60,7 @@ export {
  * i18n 插件配置选项
  */
 export interface I18nPluginOptions {
-  /** 默认语言（默认："zh-CN"） */
+  /** 默认语言（未传时从容器 config.language 读取，再回退系统语言 / en-US） */
   defaultLocale?: string;
   /** 支持的语言列表（默认：["zh-CN", "en-US"]） */
   locales?: string[];
@@ -126,7 +132,7 @@ export interface I18nPluginOptions {
 export function i18nPlugin(options: I18nPluginOptions = {}): Plugin {
   // 解构配置选项，设置默认值
   const {
-    defaultLocale = "zh-CN",
+    defaultLocale: defaultLocaleOption,
     locales = ["zh-CN", "en-US"],
     localesDir = "./src/locales",
     format = "json",
@@ -150,6 +156,7 @@ export function i18nPlugin(options: I18nPluginOptions = {}): Plugin {
     fallbackBehavior = "key",
     escapeHtml = false,
   } = options;
+  let defaultLocale = defaultLocaleOption ?? DEFAULT_LOCALE;
 
   // I18n 实例（在 onInit 中创建）
   let i18nInstance: I18n | null = null;
@@ -161,7 +168,7 @@ export function i18nPlugin(options: I18nPluginOptions = {}): Plugin {
     // 插件配置
     config: {
       i18n: {
-        defaultLocale,
+        defaultLocale: defaultLocaleOption ?? DEFAULT_LOCALE,
         locales,
         localesDir,
         format,
@@ -199,6 +206,13 @@ export function i18nPlugin(options: I18nPluginOptions = {}): Plugin {
      * 创建 I18n 实例并注册到容器
      */
     onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
+      defaultLocale = defaultLocaleOption ??
+        resolvePluginsLocale(
+          container.has("config")
+            ? container.get<{ language?: string }>("config").language
+            : undefined,
+        );
       // 创建 I18n 实例（使用 @dreamer/i18n 库）
       const i18nOptions: I18nOptions = {
         defaultLocale,
@@ -244,7 +258,9 @@ export function i18nPlugin(options: I18nPluginOptions = {}): Plugin {
         ? container.get<{ debug: (message: string) => void }>("logger")
         : null;
       if (logger) {
-        logger.debug(`i18n 插件已初始化，支持语言: ${locales.join(", ")}`);
+        logger.debug(
+          $tr("plugins.i18n.initialized", { locales: locales.join(", ") }),
+        );
       }
     },
 

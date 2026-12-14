@@ -19,6 +19,7 @@
 
 import type { Plugin, RequestContext } from "@dreamer/plugin";
 import type { ServiceContainer } from "@dreamer/service";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 /**
  * CSP 指令配置
@@ -307,6 +308,7 @@ export function securityPlugin(options: SecurityPluginOptions = {}): Plugin {
      * 注册安全服务到容器
      */
     onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       // 注册安全配置服务
       container.registerSingleton("securityConfig", () => ({
         csp,
@@ -328,7 +330,7 @@ export function securityPlugin(options: SecurityPluginOptions = {}): Plugin {
           ? container.get<{ info: (msg: string) => void }>("logger")
           : null;
         if (logger) {
-          logger.info("安全头插件已初始化");
+          logger.info($tr("plugins.security.initialized"));
         }
       }
     },
@@ -413,7 +415,7 @@ export function securityPlugin(options: SecurityPluginOptions = {}): Plugin {
           ? container.get<{ info: (msg: string) => void }>("logger")
           : null;
         if (logger) {
-          logger.info(`安全头已添加: ${ctx.path}`);
+          logger.info($tr("plugins.security.headersAdded", { path: ctx.path }));
         }
       }
     },

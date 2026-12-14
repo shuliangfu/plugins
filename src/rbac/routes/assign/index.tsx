@@ -16,12 +16,17 @@ import {
   paginateItems,
 } from "../../list-query.ts";
 import { listAssignmentRows } from "../../api/mod.ts";
+import { metadataLocale, pageLocaleFrom, pageTr } from "../page-i18n.ts";
+import { getPluginsLocale } from "../../../i18n.ts";
 
 /** Route metadata used to generate <title> / <meta>. */
-export const metadata = {
-  title: "权限分配",
-  description: "Permission assignment",
-};
+export function metadata(ctx?: unknown) {
+  const locale = metadataLocale(ctx);
+  return {
+    title: pageTr(locale, "plugins.rbac.page.assignTitle"),
+    description: pageTr(locale, "plugins.rbac.page.assignDesc"),
+  };
+}
 
 type AssignRow = {
   id: string;
@@ -54,15 +59,18 @@ export default function AssignPage(
   props: RbacPanelProps & { data?: RbacListPageData } = {},
 ): JSXRenderable {
   const canManage = useCanManage(props);
+  const locale = pageLocaleFrom(props.data);
+  const t = (key: string, params?: Record<string, string | number>) =>
+    pageTr(locale, `plugins.rbac.page.${key}`, params);
   const columns: Column[] = [
     {
       prop: "username",
-      label: "用户",
+      label: t("user"),
       formatter: (row) => displayName(asRow(row)),
     },
     {
       prop: "roles",
-      label: "角色",
+      label: t("roles"),
       formatter: (row) => {
         const names = asRow(row).roles ?? [];
         if (!names.length) return "—";
@@ -80,7 +88,8 @@ export default function AssignPage(
   ];
   return (
     <DataPanel
-      title="权限分配"
+      title={t("assignTitle")}
+      locale={locale}
       panelKey="rbac-assign"
       baseRoute={props.baseRoute ?? "/api"}
       apiMode={props.apiMode === "restful" ? "restful" : "action"}
@@ -88,11 +97,16 @@ export default function AssignPage(
       rowKey="id"
       columns={columns}
       search={{
-        props: [{ prop: "q", label: "用户", placeholder: "用户名或姓名" }],
+        props: [{
+          prop: "q",
+          label: t("user"),
+          placeholder: t("userSearchPlaceholder"),
+        }],
       }}
       view={{
         modal: { fullscreenable: true },
-        title: (row: Row) => `分配 · ${displayName(asRow(row))}`,
+        title: (row: Row) =>
+          t("assignViewTitle", { name: displayName(asRow(row)) }),
         actions: { close: true },
         render: (ctx: { row: Row }) => (
           <AssignTransfer
@@ -100,19 +114,11 @@ export default function AssignPage(
             id={asRow(ctx.row).id}
             canManage={canManage}
             catalog={ctx.row}
+            locale={locale}
           />
         ),
       }}
       autoActions={false}
-      caps={{
-        import: false,
-        print: false,
-        columns: false,
-        density: false,
-        fullscreen: false,
-        copy: false,
-        remove: false,
-      }}
       toolbar={{
         create: false,
         search: true,
@@ -135,9 +141,10 @@ export async function load(
   ctx: ListQuerySource & { container: ServiceContainer },
 ) {
   const rows = await listAssignmentRows(getRbacService(ctx.container));
-  return paginateItems(
+  const page = paginateItems(
     rows,
     listQueryFrom(ctx),
     (item) => [item.name, item.id],
   );
+  return { ...page, locale: getPluginsLocale() };
 }

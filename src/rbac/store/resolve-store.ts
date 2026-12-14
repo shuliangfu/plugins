@@ -23,6 +23,7 @@ import type {
   RbacPluginOptions,
   RbacStore,
 } from "../types.ts";
+import { $tr } from "../../i18n.ts";
 
 export interface ResolvedStore {
   store: RbacStore;
@@ -94,7 +95,7 @@ export async function resolveRbacStore(
   if (options.connectionName || isDatabaseInitialized()) {
     if (!options.databaseType) {
       throw new Error(
-        "rbacPlugin: set databaseType when using an existing database connection",
+        $tr("plugins.rbac.databaseTypeRequired"),
       );
     }
     const adapter = await getDatabaseAsync(connectionName);
@@ -121,7 +122,7 @@ export function inferAdapterType(adapter: DatabaseAdapter): DatabaseType {
   }
   if (name.includes("SQLite") || name.includes("Sqlite")) return "sqlite";
   throw new Error(
-    "rbacPlugin: cannot infer database type from adapter; pass databaseType",
+    $tr("plugins.rbac.cannotInferDatabaseType"),
   );
 }
 

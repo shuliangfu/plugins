@@ -25,7 +25,9 @@ import {
 } from "@dreamer/runtime-adapter";
 import type { ServiceContainer } from "@dreamer/service";
 import { isRuntimeEnvDev } from "../internal/runtime-env.ts";
+import { resolvePluginLogger } from "../internal/plugin-logger.ts";
 import { TailwindCompiler } from "./compiler.ts";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 /**
  * TailwindCSS 插件配置选项
@@ -188,6 +190,7 @@ export function tailwindPlugin(options: TailwindPluginOptions): Plugin {
      * 注册 TailwindCSS 服务到容器
      */
     onInit(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       // 判断是否为开发模式（与 dweb App 的 RUNTIME_ENV=dev 一致）
       const isDev = isRuntimeEnvDev();
 
@@ -213,6 +216,7 @@ export function tailwindPlugin(options: TailwindPluginOptions): Plugin {
         darkMode,
         theme,
       });
+      compiler.setLogger(container);
 
       // 注册 CSS 编译器服务
       container.registerSingleton("tailwindCompiler", () => compiler);
@@ -278,9 +282,9 @@ export function tailwindPlugin(options: TailwindPluginOptions): Plugin {
             : null;
           if (logger) {
             logger.info(
-              `TailwindCSS 编译失败: ${
-                error instanceof Error ? error.message : String(error)
-              }`,
+              $tr("plugins.tailwindcss.compileFailed", {
+                error: error instanceof Error ? error.message : String(error),
+              }),
             );
           }
           return new Response("/* Tailwind compile error */", {
@@ -299,9 +303,9 @@ export function tailwindPlugin(options: TailwindPluginOptions): Plugin {
           : null;
         if (logger) {
           logger.info(
-            `TailwindCSS 编译失败: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
+            $tr("plugins.tailwindcss.compileFailed", {
+              error: error instanceof Error ? error.message : String(error),
+            }),
           );
         }
       }
@@ -373,9 +377,9 @@ export function tailwindPlugin(options: TailwindPluginOptions): Plugin {
           : null;
         if (logger) {
           logger.info(
-            `CSS 注入失败: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
+            $tr("plugins.tailwindcss.injectFailed", {
+              error: error instanceof Error ? error.message : String(error),
+            }),
           );
         }
       }
@@ -416,10 +420,19 @@ export function tailwindPlugin(options: TailwindPluginOptions): Plugin {
 
         if (logger) {
           const sizeKb = (result.css.length / 1024).toFixed(1);
-          logger.info(`TailwindCSS: ${result.filename} (${sizeKb} KB)`);
+          logger.info(
+            $tr("plugins.tailwindcss.compiled", {
+              filename: result.filename,
+              sizeKb: String(sizeKb),
+            }),
+          );
         }
       } catch (error) {
-        console.error("[TailwindCSS] 构建编译失败:", error);
+        resolvePluginLogger(container).error(
+          $tr("plugins.tailwindcss.buildFailed", { error: String(error) }),
+          undefined,
+          error,
+        );
       }
     },
   };

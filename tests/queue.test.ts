@@ -8,6 +8,7 @@ import { MemoryQueueAdapter, QueueManager } from "@dreamer/queue";
 import { ServiceContainer } from "@dreamer/service";
 import { describe, expect, it } from "@dreamer/test";
 import { queuePlugin, type QueuePluginOptions } from "../src/queue/mod.ts";
+import { $tr } from "../src/i18n.ts";
 
 describe("队列插件（queue）", () => {
   describe("配置校验（queuePlugin 构造时）", () => {
@@ -16,7 +17,7 @@ describe("队列插件（queue）", () => {
         queuePlugin({
           manager: {} as QueuePluginOptions["manager"],
         })
-      ).toThrow("queuePlugin: manager.adapter is required");
+      ).toThrow($tr("plugins.queue.adapterRequired"));
     });
 
     it("应接受仅含 adapter 的 manager 与空 queues", () => {
@@ -31,7 +32,7 @@ describe("队列插件（queue）", () => {
           manager: { adapter },
           queues: {} as unknown as QueuePluginOptions["queues"],
         })
-      ).toThrow("queuePlugin: queues must be an array");
+      ).toThrow($tr("plugins.queue.queuesMustBeArray"));
     });
 
     it("应拒绝空队列名", () => {
@@ -44,7 +45,7 @@ describe("队列插件（queue）", () => {
             process: async () => await Promise.resolve(),
           }],
         })
-      ).toThrow("queues[0].name must be a non-empty string");
+      ).toThrow($tr("plugins.queue.queueNameRequired", { index: "0" }));
     });
   });
 

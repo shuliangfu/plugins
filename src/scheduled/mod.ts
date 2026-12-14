@@ -21,7 +21,9 @@ import type { ServiceContainer } from "@dreamer/service";
 import {
   buildPluginTaskLogger,
   type PluginTaskLogger,
+  resolvePluginLogger,
 } from "../internal/plugin-logger.ts";
+import { $tr, applyPluginsLocaleFromContainer } from "../i18n.ts";
 
 /** 重新导出，便于 `scheduledPlugin(tasks, logger)` 第二参类型标注 */
 export type { LoggerConfig } from "@dreamer/logger";
@@ -90,7 +92,7 @@ const SCHEDULED_TAG = "@dreamer/plugins-scheduled";
  */
 function validateScheduledTaskEntries(tasks: unknown): void {
   if (!Array.isArray(tasks)) {
-    throw new Error("scheduledPlugin: tasks must be an array");
+    throw new Error($tr("plugins.scheduled.tasksMustBeArray"));
   }
   for (let i = 0; i < tasks.length; i++) {
     const msg = validateOneTask(tasks[i], i);
@@ -103,33 +105,37 @@ function validateScheduledTaskEntries(tasks: unknown): void {
  */
 function validateOneTask(task: unknown, index: number): string | undefined {
   if (!task || typeof task !== "object") {
-    return `tasks[${index}] must be an object`;
+    return $tr("plugins.scheduled.taskMustBeObject", { index: String(index) });
   }
   const t = task as Record<string, unknown>;
   const hasCmd = "command" in t && t.command !== undefined;
   const hasScript = "script" in t && t.script !== undefined;
   if (hasCmd === hasScript) {
-    return `tasks[${index}] must have exactly one of "command" or "script"`;
+    return $tr("plugins.scheduled.taskNeedsOneOf", { index: String(index) });
   }
   if (typeof t.cron !== "string" || t.cron.trim() === "") {
-    return `tasks[${index}].cron must be a non-empty string`;
+    return $tr("plugins.scheduled.cronRequired", { index: String(index) });
   }
   if (hasCmd) {
     if (!Array.isArray(t.command) || t.command.length < 1) {
-      return `tasks[${index}].command must be a non-empty string array`;
+      return $tr("plugins.scheduled.commandRequired", { index: String(index) });
     }
     const exe = t.command[0];
     if (typeof exe !== "string" || exe.trim() === "") {
-      return `tasks[${index}].command[0] must be a non-empty string`;
+      return $tr("plugins.scheduled.commandExeRequired", {
+        index: String(index),
+      });
     }
   } else if (typeof t.script !== "string" || t.script.trim() === "") {
-    return `tasks[${index}].script must be a non-empty string`;
+    return $tr("plugins.scheduled.scriptRequired", { index: String(index) });
   }
   if (t.timezone !== undefined && typeof t.timezone !== "string") {
-    return `tasks[${index}].timezone must be a string when set`;
+    return $tr("plugins.scheduled.timezoneMustBeString", {
+      index: String(index),
+    });
   }
   if (t.cwd !== undefined && typeof t.cwd !== "string") {
-    return `tasks[${index}].cwd must be a string when set`;
+    return $tr("plugins.scheduled.cwdMustBeString", { index: String(index) });
   }
   return undefined;
 }
@@ -181,21 +187,23 @@ function registerCronJobs(
     const handle = cron(task.cron, run, {
       timezone: task.timezone,
       onError: (error) => {
-        logger.error(`task "${label}" cron failed:`, error);
+        logger.error($tr("plugins.scheduled.cronFailed", { label }), error);
       },
     });
     handles.push(handle);
   }
 
   /** 注册完成系诊断信息，用 debug 避免默认 info 刷屏 */
-  logger.debug?.(`registered ${handles.length} cron job(s)`);
+  logger.debug?.(
+    $tr("plugins.scheduled.registered", { count: String(handles.length) }),
+  );
 
   return () => {
     for (const h of handles) {
       try {
         h.close();
       } catch (e) {
-        logger.warn(`failed to close cron handle:`, e);
+        logger.warn($tr("plugins.scheduled.closeHandleFailed"), e);
       }
     }
   };
@@ -214,7 +222,7 @@ async function runOneTask(
       await runScriptTask(task, label, baseCwd, logger);
     }
   } catch (error) {
-    logger.error(`task "${label}" failed:`, error);
+    logger.error($tr("plugins.scheduled.taskFailed", { label }), error);
   }
 }
 
@@ -245,7 +253,12 @@ async function runCommandTask(
       /* ignore */
     }
     if (!st.success) {
-      logger.warn(`"${label}" exited with code ${st.code}`);
+      logger.warn(
+        $tr("plugins.scheduled.exitedWithCode", {
+          label,
+          code: String(st.code),
+        }),
+      );
     }
     return;
   }
@@ -253,7 +266,11 @@ async function runCommandTask(
   const out = await cmd.output();
   if (!out.success) {
     logger.warn(
-      `"${label}" exit ${out.code} stderr=${truncateBytes(out.stderr, 2048)}`,
+      $tr("plugins.scheduled.exitStderr", {
+        label,
+        code: String(out.code),
+        stderr: truncateBytes(out.stderr, 2048),
+      }),
     );
   }
 }
@@ -288,7 +305,12 @@ async function runScriptTask(
       /* ignore */
     }
     if (!st.success) {
-      logger.warn(`"${label}" exited with code ${st.code}`);
+      logger.warn(
+        $tr("plugins.scheduled.exitedWithCode", {
+          label,
+          code: String(st.code),
+        }),
+      );
     }
     return;
   }
@@ -296,7 +318,11 @@ async function runScriptTask(
   const out = await cmd.output();
   if (!out.success) {
     logger.warn(
-      `"${label}" exit ${out.code} stderr=${truncateBytes(out.stderr, 2048)}`,
+      $tr("plugins.scheduled.exitStderr", {
+        label,
+        code: String(out.code),
+        stderr: truncateBytes(out.stderr, 2048),
+      }),
     );
   }
 }
@@ -328,6 +354,8 @@ export function scheduledPlugin(
   let disposeCron: (() => void) | null = null;
   /** 由本插件创建或 `child()` 出的 Logger，需在 onStop 中 close */
   let dreamerToClose: Logger | null = null;
+  /** onStart 建立的任务日志器，供 onStop 记录清理错误 */
+  let taskLog: TaskLogger | null = null;
 
   return {
     name: PLUGIN_NAME,
@@ -344,6 +372,7 @@ export function scheduledPlugin(
      * 服务监听就绪后注册 Cron（`onStart` 钩子内）
      */
     onStart(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       if (!tasks.length) {
         return;
       }
@@ -353,18 +382,29 @@ export function scheduledPlugin(
         SCHEDULED_TAG,
       );
       dreamerToClose = built.dreamerToClose;
+      taskLog = built.taskLogger;
       disposeCron = registerCronJobs(tasks, built.taskLogger);
     },
 
     /**
      * 优雅停止时先关闭 Cron，再关闭计划任务专用 Logger 的文件句柄
      */
-    async onStop(_container: ServiceContainer) {
+    async onStop(container: ServiceContainer) {
+      applyPluginsLocaleFromContainer(container);
       if (disposeCron) {
         try {
           disposeCron();
         } catch (e) {
-          console.warn("scheduledPlugin onStop cron cleanup error:", e);
+          const fallback = resolvePluginLogger(container);
+          if (taskLog) {
+            taskLog.warn($tr("plugins.scheduled.stopCronCleanupError"), e);
+          } else {
+            fallback.warn(
+              $tr("plugins.scheduled.stopCronCleanupError"),
+              undefined,
+              e,
+            );
+          }
         }
         disposeCron = null;
       }
@@ -372,10 +412,16 @@ export function scheduledPlugin(
         try {
           await dreamerToClose.close();
         } catch (e) {
-          console.warn("scheduledPlugin onStop logger close error:", e);
+          // 该 Logger 关闭失败，改用容器或默认 logger 记录
+          resolvePluginLogger(container).warn(
+            $tr("plugins.scheduled.stopLoggerCloseError"),
+            undefined,
+            e,
+          );
         }
         dreamerToClose = null;
       }
+      taskLog = null;
     },
   };
 }
